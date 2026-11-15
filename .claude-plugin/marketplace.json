@@ -1,0 +1,15 @@
+{
+  "name": "tutorialize-fa",
+  "description": "The tutorialize-fa skill for Claude Code",
+  "owner": {
+    "name": "firatada",
+    "url": "https://github.com/firatada"
+  },
+  "plugins": [
+    {
+      "name": "tutorialize-fa",
+      "source": "./",
+      "description": "Turn a recording into a bilingual (EN/TR), illustrated tutorial page in which nothing said is dropped"
+    }
+  ]
+}

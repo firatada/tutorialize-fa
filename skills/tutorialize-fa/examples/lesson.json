@@ -1,0 +1,48 @@
+{
+  "title": {"en": "Brew loose leaf tea", "tr": "Dökme çay demleme"},
+  "sub": {"en": "A synthetic two step example for tutorialize-fa", "tr": "tutorialize-fa için uydurma, iki adımlı bir örnek"},
+  "video_id": "",
+  "language": "en",
+  "cards": [
+    {
+      "kicker": {"en": "Step", "tr": "Adım"},
+      "title": {"en": "Heat the water", "tr": "Suyu ısıtın"},
+      "body": [
+        {"en": "<p>Boil fresh water, then let it cool for about a minute (@00:08).</p>", "tr": "<p>Taze suyu kaynatın, sonra yaklaşık bir dakika soğumaya bırakın (@00:08).</p>"}
+      ],
+      "key": {"en": "Green tea: about 80 °C. Black tea: boiling.", "tr": "Yeşil çay: yaklaşık 80 °C. Siyah çay: kaynar."},
+      "details": {
+        "en": "<ul><li>@00:00 The goal: a pot of loose leaf tea in under five minutes.</li><li>@00:08 Boil fresh water, cool it for about a minute.</li><li>@00:15 Green tea wants about 80 degrees; black tea can take boiling water.</li></ul>",
+        "tr": "<ul><li>@00:00 Hedef: beş dakikadan kısa sürede bir demlik dökme çay.</li><li>@00:08 Taze suyu kaynatın, yaklaşık bir dakika soğutun.</li><li>@00:15 Yeşil çay yaklaşık 80 derece ister; siyah çay kaynar suya dayanır.</li></ul>"
+      },
+      "covers": ["00:00-00:20"],
+      "t": [{"at": "00:08"}, {"at": "00:15"}]
+    },
+    {
+      "kicker": {"en": "Step", "tr": "Adım"},
+      "title": {"en": "Steep the leaves", "tr": "Yaprakları demleyin"},
+      "body": [
+        {"en": "<p>One teaspoon of leaves per cup, then steep for three minutes.</p>", "tr": "<p>Fincan başına bir çay kaşığı yaprak, sonra üç dakika demleyin.</p>"}
+      ],
+      "details": {
+        "en": "<ul><li>@00:24 One teaspoon of leaves per cup.</li><li>@00:31 Pour, steep three minutes; longer turns it bitter.</li></ul>",
+        "tr": "<ul><li>@00:24 Fincan başına bir çay kaşığı yaprak.</li><li>@00:31 Suyu dökün, üç dakika demleyin; daha uzunu acılaştırır.</li></ul>"
+      },
+      "covers": ["00:21-00:40"],
+      "t": [{"at": "00:24"}, {"at": "00:31"}]
+    },
+    {
+      "extra": true,
+      "kicker": {"en": "Author's view", "tr": "Anlatanın görüşü"},
+      "title": {"en": "No sugar", "tr": "Şekersiz"},
+      "body": [
+        {"en": "<p>The author skips sugar, saying it hides the flavour (@00:42).</p>", "tr": "<p>Anlatan şeker kullanmıyor, tadı örttüğünü düşünüyor (@00:42).</p>"}
+      ],
+      "covers": ["00:41-00:50"],
+      "t": [{"at": "00:42"}]
+    }
+  ],
+  "glossary": [
+    {"term": {"en": "Steep", "tr": "Demlemek"}, "def": {"en": "Leave the leaves in hot water so the flavour comes out.", "tr": "Tadın çıkması için yaprakları sıcak suda bekletmek."}}
+  ]
+}
