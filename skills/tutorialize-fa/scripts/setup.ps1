@@ -1,5 +1,5 @@
 <#
-Check and install what tutorialize-fa needs on Windows. One line per item:
+Check and install what tutorialize-fa needs on Windows (Python 3, Pillow, ffmpeg, yt-dlp, watch, OCR). One line per item:
   ok | installed | missing (check mode) | needs you: <why>
 Idempotent: a second run changes nothing. Exit code 0 when every item is usable, 1 otherwise.
 
@@ -34,6 +34,20 @@ foreach ($c in 'python', 'py', 'python3') {
   if ($v -match '^Python 3\.') { $py = $c; Say 'python' "ok ($v)"; break }
 }
 if (-not $py) { Say 'python' 'needs you: Python 3 is missing; install it with: winget install --id Python.Python.3.13 -e --scope user' }
+
+# --- Pillow (key frame contact sheets, crop and blur) ------------------------------------
+function Pil-Version { (& $py -c "import PIL; print(PIL.__version__)" 2>$null | Out-String).Trim() }
+if (-not $py) { Say 'pillow' 'needs you: install Python 3 first' }
+else {
+  $v = Pil-Version
+  if ($v) { Say 'pillow' "ok ($v)" }
+  elseif ($Check) { Say 'pillow' 'missing' }
+  else {
+    $null = & $py -m pip install --user --quiet Pillow 2>&1
+    $v = Pil-Version
+    if ($v) { Say 'pillow' "installed ($v, pip --user)" } else { Say 'pillow' "needs you: $py -m pip install --user Pillow failed; run it in a terminal to see why" }
+  }
+}
 
 # --- ffmpeg and yt-dlp (watch needs both) -----------------------------------------------
 foreach ($t in @(@{ name = 'ffmpeg'; id = 'Gyan.FFmpeg' }, @{ name = 'yt-dlp'; id = 'yt-dlp.yt-dlp' })) {

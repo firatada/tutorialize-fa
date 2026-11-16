@@ -51,6 +51,10 @@ figure img{width:100%;border-radius:8px;border:1px solid var(--line);cursor:zoom
 .code button{position:absolute;top:6px;right:6px;height:26px;padding:0 10px;border-radius:6px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;font:12px "Segoe UI",sans-serif}
 .key{border-left:3px solid var(--accent);padding-left:10px}
 .view{font-size:12px;font-weight:600;color:var(--extra);text-transform:uppercase;letter-spacing:.04em}
+.tag{display:inline-block;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;border-radius:4px;padding:0 6px;margin-right:4px;border:1px solid currentColor}
+.tag.decision{color:#2e7d4f}
+.tag.open{color:#b26a00}
+.tag.superseded{color:var(--muted)}
 table{border-collapse:collapse;font-size:13px;width:100%}
 td,th{border-bottom:1px solid var(--line);padding:4px 6px;text-align:left;vertical-align:top}
 .more{border-top:1px solid var(--line);padding-top:8px;font-size:14px}
@@ -59,7 +63,7 @@ td,th{border-bottom:1px solid var(--line);padding:4px 6px;text-align:left;vertic
 .more summary::before{content:"▸";transition:transform .15s}
 .more[open] summary::before{transform:rotate(90deg)}
 .more ul{margin-top:6px}
-.more a{color:var(--muted)}
+.more a,.more .at{color:var(--muted)}
 .gloss,.full{padding:0 32px 32px}
 .gloss h3,.full summary{margin:0 0 10px;font-size:16px;font-weight:600}
 .gloss dl{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px;margin:0}
@@ -70,7 +74,8 @@ td,th{border-bottom:1px solid var(--line);padding:4px 6px;text-align:left;vertic
 .full summary{cursor:pointer;margin:0}
 .full .cov{color:var(--muted);font-size:13px;margin-top:6px}
 .tl{display:flex;gap:10px;font-size:14px;padding:2px 0}
-.tl a{flex:none;width:44px;color:var(--muted);font-variant-numeric:tabular-nums}
+.tl > :first-child{flex:none;width:44px;color:var(--muted);font-variant-numeric:tabular-nums}
+.hms .tl > :first-child{width:64px}
 .lb{position:fixed;inset:0;background:rgba(0,0,0,.82);display:flex;align-items:center;justify-content:center;padding:24px;opacity:0;pointer-events:none;transition:opacity .18s}
 .lb.open{opacity:1;pointer-events:auto}
 .lb img{max-width:100%;max-height:100%;border-radius:8px;transform:scale(.97);transition:transform .18s}
@@ -98,30 +103,32 @@ td,th{border-bottom:1px solid var(--line);padding:4px 6px;text-align:left;vertic
 </main>
 
 <section class="gloss">
-  <h3><span data-l="en" lang="en">Words used in the video</span><span data-l="tr" lang="tr">Videoda geçen kelimeler</span></h3>
+  <h3>{{GLOSS_H}}</h3>
   <dl>{{GLOSS}}</dl>
 </section>
 
 <section class="full">
   <details>
-    <summary><span data-l="en" lang="en">Full transcript (as spoken, in the video's language)</span><span data-l="tr" lang="tr">Tam döküm (videonun dilinde, söylendiği gibi)</span></summary>
+    <summary>{{FULL_H}}</summary>
     <div class="cov">{{COVERAGE}}</div>
-    <div lang="{{TRANS_LANG}}">{{TRANSCRIPT}}</div>
+    <div class="lines{{TL_CLASS}}" lang="{{TRANS_LANG}}">{{TRANSCRIPT}}</div>
   </details>
 </section>
 
 <div class="lb" id="lb" role="dialog" aria-label="Screenshot"><img alt=""></div>
 
+<script type="application/json" id="lesson-data">{{DATA}}</script>
 <script>
+const DATA = JSON.parse(document.getElementById('lesson-data').textContent);
 const track = document.getElementById('track');
 const steps = [...track.querySelectorAll('.step')];
 const dots = document.getElementById('dots');
 const pad = () => parseFloat(getComputedStyle(track).paddingLeft);
-let cur = 0;
+let cur = 0, n = 0;  // steps are numbered among steps only; + cards do not take a number
 steps.forEach((s, i) => {
   const b = document.createElement('button');
   const x = s.classList.contains('extra');
-  b.className = 'dot' + (x ? ' x' : ''); b.textContent = x ? '+' : i + 1;
+  b.className = 'dot' + (x ? ' x' : ''); b.textContent = x ? '+' : ++n;
   b.onclick = () => go(i);
   dots.appendChild(b);
 });
@@ -148,7 +155,8 @@ document.getElementById('next').onclick = () => go(cur + 1);
 function setLang(l) {
   document.body.dataset.ui = l;
   document.documentElement.lang = l;
-  document.title = l === 'tr' ? '{{TITLE_TR}}' : '{{TITLE_EN}}';
+  document.title = DATA.title[l] || DATA.title.en;
+  document.querySelectorAll('img[data-alt-en]').forEach(img => img.alt = img.dataset['alt' + (l === 'tr' ? 'Tr' : 'En')]);
   document.querySelectorAll('.lang button').forEach(b => b.classList.toggle('on', b.dataset.set === l));
   titles();
   try { localStorage.setItem('lesson-lang', l); } catch (e) {}

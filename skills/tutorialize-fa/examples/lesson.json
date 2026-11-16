@@ -2,21 +2,35 @@
   "title": {"en": "Brew loose leaf tea", "tr": "Dökme çay demleme"},
   "sub": {"en": "A synthetic two step example for tutorialize-fa", "tr": "tutorialize-fa için uydurma, iki adımlı bir örnek"},
   "video_id": "",
+  "source_kind": "video",
   "language": "en",
   "cards": [
     {
       "kicker": {"en": "Step", "tr": "Adım"},
       "title": {"en": "Heat the water", "tr": "Suyu ısıtın"},
+      "img": "img/01-water.jpg",
+      "alt": {"en": "Water temperature: green tea about 80 °C, black tea boiling", "tr": "Su sıcaklığı: yeşil çay yaklaşık 80 °C, siyah çay kaynar"},
+      "img_crop": {"frame": "f_0037.jpg", "box": [0, 0, 640, 360]},
       "body": [
-        {"en": "<p>Boil fresh water, then let it cool for about a minute (@00:08).</p>", "tr": "<p>Taze suyu kaynatın, sonra yaklaşık bir dakika soğumaya bırakın (@00:08).</p>"}
+        {"en": "<p>Boil fresh water, then let it cool for about a minute (@00:08). The right temperature depends on the tea (@00:36).</p>", "tr": "<p>Taze suyu kaynatın, sonra yaklaşık bir dakika soğumaya bırakın (@00:08). Doğru sıcaklık çaya göre değişir (@00:36).</p>"}
       ],
       "key": {"en": "Green tea: about 80 °C. Black tea: boiling.", "tr": "Yeşil çay: yaklaşık 80 °C. Siyah çay: kaynar."},
       "details": {
-        "en": "<ul><li>@00:00 The goal: a pot of loose leaf tea in under five minutes.</li><li>@00:08 Boil fresh water, cool it for about a minute.</li><li>@00:15 Green tea wants about 80 degrees; black tea can take boiling water.</li></ul>",
-        "tr": "<ul><li>@00:00 Hedef: beş dakikadan kısa sürede bir demlik dökme çay.</li><li>@00:08 Taze suyu kaynatın, yaklaşık bir dakika soğutun.</li><li>@00:15 Yeşil çay yaklaşık 80 derece ister; siyah çay kaynar suya dayanır.</li></ul>"
+        "en": "<ul><li>@00:00 The goal: a pot of loose leaf tea in under five minutes.</li><li>@00:08 Boil fresh water, cool it for about a minute.</li><li>@00:36 Said later, placed here: green tea wants about 80 degrees; black tea can take boiling water.</li></ul>",
+        "tr": "<ul><li>@00:00 Hedef: beş dakikadan kısa sürede bir demlik dökme çay.</li><li>@00:08 Taze suyu kaynatın, yaklaşık bir dakika soğutun.</li><li>@00:36 Sonradan söylendi, buraya alındı: yeşil çay yaklaşık 80 derece ister; siyah çay kaynar suya dayanır.</li></ul>"
       },
-      "covers": ["00:00-00:20"],
-      "t": [{"at": "00:08"}, {"at": "00:15"}]
+      "covers": ["00:00-00:14", "00:36-00:41"],
+      "t": [{"at": "00:08"}, {"at": "00:36"}]
+    },
+    {
+      "extra": true,
+      "kicker": {"en": "Aside", "tr": "Ara konu"},
+      "title": {"en": "Store the leaves", "tr": "Yaprakları saklayın"},
+      "body": [
+        {"en": "<p>Keep the leaves in a tin, away from light (@00:15).</p>", "tr": "<p>Yaprakları ışıktan uzakta, bir teneke kutuda saklayın (@00:15).</p>"}
+      ],
+      "covers": ["00:15-00:23"],
+      "t": [{"at": "00:15"}]
     },
     {
       "kicker": {"en": "Step", "tr": "Adım"},
@@ -25,11 +39,11 @@
         {"en": "<p>One teaspoon of leaves per cup, then steep for three minutes.</p>", "tr": "<p>Fincan başına bir çay kaşığı yaprak, sonra üç dakika demleyin.</p>"}
       ],
       "details": {
-        "en": "<ul><li>@00:24 One teaspoon of leaves per cup.</li><li>@00:31 Pour, steep three minutes; longer turns it bitter.</li></ul>",
-        "tr": "<ul><li>@00:24 Fincan başına bir çay kaşığı yaprak.</li><li>@00:31 Suyu dökün, üç dakika demleyin; daha uzunu acılaştırır.</li></ul>"
+        "en": "<ul><li>@00:24 One teaspoon of leaves per cup; pour, steep three minutes; longer turns it bitter.</li></ul>",
+        "tr": "<ul><li>@00:24 Fincan başına bir çay kaşığı yaprak; suyu dökün, üç dakika demleyin; daha uzunu acılaştırır.</li></ul>"
       },
-      "covers": ["00:21-00:40"],
-      "t": [{"at": "00:24"}, {"at": "00:31"}]
+      "covers": ["00:24-00:35"],
+      "t": [{"at": "00:24"}]
     },
     {
       "extra": true,
@@ -38,8 +52,17 @@
       "body": [
         {"en": "<p>The author skips sugar, saying it hides the flavour (@00:42).</p>", "tr": "<p>Anlatan şeker kullanmıyor, tadı örttüğünü düşünüyor (@00:42).</p>"}
       ],
-      "covers": ["00:41-00:50"],
+      "covers": ["00:42-00:50"],
       "t": [{"at": "00:42"}]
+    },
+    {
+      "extra": true,
+      "kicker": {"en": "Summary", "tr": "Özet"},
+      "title": {"en": "In one line", "tr": "Tek satırda"},
+      "body": [
+        {"en": "<p>Water at the right temperature, one teaspoon per cup, three minutes.</p>", "tr": "<p>Doğru sıcaklıkta su, fincan başına bir çay kaşığı, üç dakika.</p>"}
+      ],
+      "covers": []
     }
   ],
   "glossary": [

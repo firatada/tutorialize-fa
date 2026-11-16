@@ -2,13 +2,33 @@
 
 Usage: python lesson-build.py <lesson.json> <transcript.txt> <out.html>
 Every transcript line must fall inside some card's "covers" range; unmapped lines are printed and the
-exit code is 1, so a dropped part of the video cannot go unnoticed.
+exit code is 1, so a dropped part of the recording cannot go unnoticed.
+
+Times are mm:ss or hh:mm:ss everywhere: transcript lines "[mm:ss] text" or "[hh:mm:ss] text",
+"covers" ranges, "t" entries and "@mm:ss" / "@hh:mm:ss" in card text.
+Plain-text fields (title, kicker, glossary term, "t" labels, alt) are escaped; body, key, details,
+sub and glossary definitions are HTML. Data the page script reads is embedded as escaped JSON.
 """
 import html, json, re, sys
 
 src, tr_path, out = sys.argv[1:4]
 L = json.load(open(src, encoding='utf-8'))
 vid = L.get('video_id')  # YouTube id; without one, times are shown as plain text
+TIME = r'\d\d:\d\d(?::\d\d)?'
+
+# visible wording that names the source; the default keeps the original "video" wording
+WORDS = {
+    'video': ({'en': 'Words used in the video', 'tr': 'Videoda geçen kelimeler'},
+              {'en': "Full transcript (as spoken, in the video's language)", 'tr': 'Tam döküm (videonun dilinde, söylendiği gibi)'}),
+    'meeting': ({'en': 'Words used in the meeting', 'tr': 'Toplantıda geçen kelimeler'},
+                {'en': "Full transcript (as spoken, in the meeting's language)", 'tr': 'Tam döküm (toplantının dilinde, söylendiği gibi)'}),
+    'recording': ({'en': 'Words used in the recording', 'tr': 'Kayıtta geçen kelimeler'},
+                  {'en': "Full transcript (as spoken, in the recording's language)", 'tr': 'Tam döküm (kaydın dilinde, söylendiği gibi)'}),
+}
+kind = L.get('source_kind', 'video')
+if kind not in ('video', 'meeting', 'screen', 'audio'):
+    sys.exit(f'source_kind must be video, meeting, screen or audio, not {kind!r}')
+gloss_h, full_h = WORDS[kind if kind in WORDS else 'recording']
 
 
 def sec(t):
@@ -18,36 +38,51 @@ def sec(t):
 
 def link(t):
     if not vid:
-        return f'<span>{t}</span>'
+        return f'<span class="at">{t}</span>'
     return f'<a href="https://www.youtube.com/watch?v={vid}&t={sec(t)}s" target="_blank" rel="noopener">{t}</a>'
 
 
-def bi(d, tag='span', cls=''):
+def q(s):
+    return html.escape(s, quote=True)
+
+
+def bi(d, tag='span', cls='', text=False):
+    """One element per language; text=True escapes plain-text fields."""
+    if isinstance(d, str):
+        d = {'en': d, 'tr': d}
     c = f' class="{cls}"' if cls else ''
-    return ''.join(f'<{tag}{c} data-l="{l}" lang="{l}">{d[l]}</{tag}>' for l in ('en', 'tr') if l in d)
+    f = html.escape if text else str
+    return ''.join(f'<{tag}{c} data-l="{l}" lang="{l}">{f(d[l])}</{tag}>' for l in ('en', 'tr') if l in d)
 
 
 # transcript and coverage
 lines = []
 for raw in open(tr_path, encoding='utf-8-sig'):
-    m = re.match(r'\[(\d\d:\d\d(?::\d\d)?)\]\s*(.*)', raw.strip())
+    m = re.match(rf'\[({TIME})\]\s*(.*)', raw.strip())
     if m:
         lines.append((m[1], m[2]))
 ranges = []
 for i, c in enumerate(L['cards']):
-    for r in c['covers']:
+    for r in c['covers']:  # may be empty (a summary card) or hold several ranges
         a, b = r.split('-')
         ranges.append((sec(a), sec(b), i))
 unmapped = [(t, s) for t, s in lines if not any(a <= sec(t) <= b for a, b, _ in ranges)]
 mapped = len(lines) - len(unmapped)
 
-# cards
-parts = []
-for i, c in enumerate(L['cards']):
+# cards; steps are numbered among steps only, so a + card between steps does not shift them
+parts, n = [], 0
+for c in L['cards']:
     extra = c.get('extra')
-    ts = ' · '.join(link(x['at']) + (' ' + bi(x) if 'en' in x else '') for x in c.get('t', []))
+    if not extra:
+        n += 1
+    ts = ' · '.join(link(x['at']) + (' ' + bi(x, text=True) if 'en' in x else '') for x in c.get('t', []))
     body = ''.join(bi(b, 'div', 'body') for b in c['body'])
-    fig = f'<figure><img src="{c["img"]}" alt=""></figure>' if c.get('img') else ''
+    fig = ''
+    if c.get('img'):
+        alt = c.get('alt', '')
+        alt = alt if isinstance(alt, dict) else {'en': alt, 'tr': alt}
+        fig = (f'<figure><img src="{q(c["img"])}" alt="{q(alt.get("en", ""))}" '
+               f'data-alt-en="{q(alt.get("en", ""))}" data-alt-tr="{q(alt.get("tr", alt.get("en", "")))}"></figure>')
     shared = c.get('shared', '')
     key = bi(c['key'], 'p', 'key') if c.get('key') else ''
     det = ''
@@ -56,23 +91,29 @@ for i, c in enumerate(L['cards']):
                + bi(c['details'], 'div') + '</details>')
     parts.append(
         f'<section class="step{" extra" if extra else ""}">'
-        f'<span class="num"><b>{"+" if extra else i + 1}</b>{bi(c["kicker"])}</span>'
-        f'<h2>{bi(c["title"])}</h2>{body}{shared}{fig}{key}{det}'
+        f'<span class="num"><b>{"+" if extra else n}</b>{bi(c["kicker"], text=True)}</span>'
+        f'<h2>{bi(c["title"], text=True)}</h2>{body}{shared}{fig}{key}{det}'
         f'<div class="t">{ts}</div></section>')
 track = '\n<div class="arrow">→</div>\n'.join(parts)
-track = re.sub(r'@(\d\d:\d\d)', lambda m: link(m[1]), track)  # "@03:04" in card text becomes a video link
+track = re.sub(rf'@({TIME})', lambda m: link(m[1]), track)  # "@03:04" or "@01:03:04" becomes a time link
 
-gloss = ''.join(f'<div class="g"><dt>{bi(g["term"]) if isinstance(g["term"], dict) else g["term"]}</dt>'
+gloss = ''.join(f'<div class="g"><dt>{bi(g["term"], text=True) if isinstance(g["term"], dict) else html.escape(g["term"])}</dt>'
                 f'{bi(g["def"], "dd")}</div>' for g in L['glossary'])
 trans = ''.join(f'<div class="tl">{link(t)}<span>{html.escape(s)}</span></div>' for t, s in lines)
+hms = ' hms' if any(t.count(':') == 2 for t, _ in lines) else ''  # wider time column for hh:mm:ss
 cov = {'en': f'Coverage: {mapped} of {len(lines)} transcript lines are covered by a step.',
        'tr': f'Kapsama: transkriptin {len(lines)} satırının {mapped} tanesi bir adıma bağlı.'}
 
+# data read by the page script: JSON with <, > and & escaped, so no value can end the script element
+data = json.dumps({'title': L['title']}, ensure_ascii=False)
+data = data.replace('<', '\\u003c').replace('>', '\\u003e').replace('&', '\\u0026')
+
+vals = {'TITLE_EN': html.escape(L['title']['en']), 'H1': bi(L['title'], text=True),
+        'SUB': bi(L['sub']), 'TRACK': track, 'GLOSS': gloss, 'TRANSCRIPT': trans, 'TL_CLASS': hms,
+        'TRANS_LANG': html.escape(L['language'], quote=True), 'COVERAGE': bi(cov),
+        'GLOSS_H': bi(gloss_h), 'FULL_H': bi(full_h), 'DATA': data}
 page = open(__file__.replace('lesson-build.py', 'lesson-template.html'), encoding='utf-8').read()
-for k, v in {'TITLE_EN': L['title']['en'], 'TITLE_TR': L['title']['tr'], 'H1': bi(L['title']),
-             'SUB': bi(L['sub']), 'TRACK': track, 'GLOSS': gloss, 'TRANSCRIPT': trans,
-             'TRANS_LANG': L['language'], 'COVERAGE': bi(cov)}.items():
-    page = page.replace('{{' + k + '}}', v)
+page = re.sub(r'\{\{(\w+)\}\}', lambda m: vals[m[1]], page)  # one pass: a value is never re-scanned
 open(out, 'w', encoding='utf-8').write(page)
 
 print(f'cards: {len(L["cards"])}  coverage: {mapped}/{len(lines)}')

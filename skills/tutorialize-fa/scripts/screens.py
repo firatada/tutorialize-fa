@@ -1,9 +1,13 @@
 """Group 1 fps OCR frames into distinct screens and print a compact, filtered timeline.
 
-usage: python screens.py <ocr.jsonl> <out.md> [ratio] [--raw] [--dropped <file>]
+usage: python screens.py <ocr.jsonl> <out.md> [--kind video|screen|meeting] [ratio] [--raw] [--dropped <file>]
 A new screen starts when the OCR text differs from the previous frame's
 (SequenceMatcher ratio below `ratio`). Each screen keeps its LAST frame
 (text being typed is fullest at the end) and lists only its new lines.
+
+The ratio follows the source: --kind video or screen (the default) uses 0.7; --kind meeting uses
+0.35, because a call keeps changing text the talk does not (captions, a clock, video tiles, chat):
+on a 98-minute meeting 0.7 gave 1636 screens and 0.35 gave 205. An explicit ratio overrides --kind.
 
 Noise filter (off with --raw), applied to each screen's lines:
   - a line already shown on any earlier screen, nearly the same (OCR jitter), or mostly made of
@@ -18,9 +22,13 @@ from difflib import SequenceMatcher
 args = sys.argv[1:]
 RAW = '--raw' in args
 DROPPED = args[args.index('--dropped') + 1] if '--dropped' in args else None
-pos = [a for i, a in enumerate(args) if not a.startswith('--') and (i == 0 or args[i - 1] != '--dropped')]
+KIND = args[args.index('--kind') + 1] if '--kind' in args else 'video'
+KIND_RATIO = {'video': 0.7, 'screen': 0.7, 'meeting': 0.35}
+if KIND not in KIND_RATIO:
+    sys.exit(f'--kind must be video, screen or meeting, not {KIND!r}')
+pos = [a for i, a in enumerate(args) if not a.startswith('--') and (i == 0 or args[i - 1] not in ('--dropped', '--kind'))]
 src, out = pos[0], pos[1]
-RATIO = float(pos[2]) if len(pos) > 2 else 0.8
+RATIO = float(pos[2]) if len(pos) > 2 else KIND_RATIO[KIND]
 NEAR = 0.85  # two lines this similar, with the same numbers, count as the same line
 SHOWN = 0.8  # a line whose 5-letter pieces were already shown at least this much repeats old text
 MIN_LETTERS = 3  # a fragment with fewer letters is noise (unless it is a number or a URL)

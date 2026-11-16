@@ -30,6 +30,22 @@ else
   say python "needs you: Python 3 is missing; install it with your package manager, e.g. sudo apt install python3"
 fi
 
+# Pillow (key frame contact sheets, crop and blur)
+pil() { "$PY" -c 'import PIL; print(PIL.__version__)' 2>/dev/null; }
+if [ -z "$PY" ]; then
+  say pillow "needs you: install Python 3 first"
+elif V=$(pil) && [ -n "$V" ]; then
+  say pillow "ok ($V)"
+elif [ $CHECK = 1 ]; then
+  say pillow missing
+else
+  "$PY" -m pip install --user --quiet Pillow >/dev/null 2>&1
+  if [ "$OS" = Darwin ] && ! pil >/dev/null && has brew; then brew install pillow >/dev/null 2>&1; fi
+  if V=$(pil) && [ -n "$V" ]; then say pillow "installed ($V)"
+  elif [ "$OS" = Darwin ]; then say pillow "needs you: brew install pillow (or: $PY -m pip install --user Pillow)"
+  else say pillow "needs you: sudo apt install python3-pil (or: $PY -m pip install --user Pillow)"; fi
+fi
+
 # ffmpeg and yt-dlp (the watch plugin needs both)
 for tool in ffmpeg yt-dlp; do
   if has "$tool"; then say "$tool" ok; continue; fi
