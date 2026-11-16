@@ -1,6 +1,6 @@
 {
   "name": "tutorialize-fa",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Turn a recording (video, meeting, audio) into a left to right, bilingual (EN/TR), illustrated tutorial page in which nothing said is dropped",
   "author": {
     "name": "firatada",

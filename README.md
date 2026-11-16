@@ -28,10 +28,24 @@ A [Claude Code](https://code.claude.com) skill that turns a recording (a YouTube
 
 ## Requirements
 
-- [Claude Code](https://code.claude.com)
-- Python 3 and [ffmpeg](https://ffmpeg.org), both on `PATH`
+Installing the plugin is the only manual step. The first time the skill runs, it checks what it needs and installs what is missing, at user level:
+
+- Python 3 (reported with its install command if missing; the skill does not install it)
+- [ffmpeg](https://ffmpeg.org) and [yt-dlp](https://github.com/yt-dlp/yt-dlp) (winget on Windows, Homebrew on macOS; on Linux it prints the package command)
 - The `watch` plugin from [github.com/bradautomates/claude-video](https://github.com/bradautomates/claude-video), for download, captions and transcription
-- Windows 10 or 11 for on-screen text recognition: `ocr-dir.ps1` uses the OCR built into Windows (`Windows.Media.Ocr`). It reads the languages whose Windows OCR pack is installed. On other systems the skill still works from the transcript and the frames, without OCR.
+- On Windows, the OCR language of the recording, for on-screen text. Adding a Windows OCR language needs administrator rights, so **Windows shows one UAC prompt** the first time a recording in a new language is processed. On other systems the skill works from the transcript and the frames, without OCR.
+
+To run the check yourself (it changes nothing):
+
+```
+powershell -NoProfile -ExecutionPolicy Bypass -File skills/tutorialize-fa/scripts/setup.ps1 -Check
+```
+
+```
+sh skills/tutorialize-fa/scripts/setup.sh --check
+```
+
+Each item prints `ok`, `installed`, `missing` or `needs you: <why>`.
 
 ## Install
 
@@ -84,8 +98,9 @@ The page is written to `~/tutorials/<slug>/`: `index.html`, `lesson.json`, `tran
 | `skills/tutorialize-fa/SKILL.md` | The procedure Claude follows |
 | `skills/tutorialize-fa/scripts/lesson-build.py` | Builds the page from `lesson.json` and the transcript; exits with 1 if any transcript line is not covered |
 | `skills/tutorialize-fa/scripts/lesson-template.html` | The page's look and behaviour |
-| `skills/tutorialize-fa/scripts/screens.py` | Groups one frame per second into distinct screens by their OCR text |
-| `skills/tutorialize-fa/scripts/ocr-dir.ps1` | Windows OCR over a folder of frames |
+| `skills/tutorialize-fa/scripts/setup.ps1`, `setup.sh` | Check and install the dependencies (Windows; macOS and Linux) |
+| `skills/tutorialize-fa/scripts/screens.py` | Groups one frame per second into distinct screens by their OCR text and drops repeated or noisy OCR lines |
+| `skills/tutorialize-fa/scripts/ocr-dir.ps1` | Windows OCR over a folder of frames, in the recording's language |
 | `skills/tutorialize-fa/examples/` | A small invented lesson with its transcript, showing every field |
 | `.claude-plugin/` | The plugin and marketplace manifests |
 
@@ -99,7 +114,6 @@ It prints `coverage: 6/6` and exits with 0.
 
 ## Known gaps
 
-- OCR text is token heavy; noisy lines are not filtered yet.
 - OCR runs on Windows only.
 - The page languages are English and Turkish; other pairs need edits to the template and the skill.
 
