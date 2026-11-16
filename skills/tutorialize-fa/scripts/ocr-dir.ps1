@@ -1,7 +1,11 @@
-param([string]$Dir, [string]$Out, [string]$Lang)
-# OCR every .jpg in $Dir with the built-in Windows OCR; one JSON line per frame to $Out.
+param([string]$Dir, [string]$Out, [string]$Lang, [switch]$Words)
+# OCR every .jpg in $Dir with the built-in Windows OCR; one JSON line per frame to $Out:
+#   {"frame": "f_0001.jpg", "lines": ["text", ...]}
 # -Lang <tag> (e.g. tr, en-US) picks the recogniser; pass the recording's language.
 # Without -Lang, or when that language is not installed, the user profile languages are used.
+# -Words adds "size": [width, height] and, per line, "words": [[text, x, y, w, h], ...]. The boxes
+# are in pixels of the image file as decoded (the same scale as "size"), never rescaled.
+# "lines" stays a list of strings either way, so screens.py reads both forms.
 $ErrorActionPreference = 'Stop'
 $null = [Windows.Storage.StorageFile, Windows.Storage, ContentType = WindowsRuntime]
 $null = [Windows.Media.Ocr.OcrEngine, Windows.Foundation, ContentType = WindowsRuntime]
@@ -31,7 +35,14 @@ foreach ($f in Get-ChildItem $Dir -Filter *.jpg | Sort-Object Name) {
   $bmp = Await ($dec.GetSoftwareBitmapAsync()) ([Windows.Graphics.Imaging.SoftwareBitmap])
   $res = Await ($engine.RecognizeAsync($bmp)) ([Windows.Media.Ocr.OcrResult])
   $lines = @($res.Lines | ForEach-Object { $_.Text })
-  $w.WriteLine((@{ frame = $f.Name; lines = $lines } | ConvertTo-Json -Compress))
+  $row = [ordered]@{ frame = $f.Name; lines = $lines }
+  if ($Words) {
+    $row.size = @($dec.PixelWidth, $dec.PixelHeight)
+    $row.words = @($res.Lines | ForEach-Object {
+      , @($_.Words | ForEach-Object { $r = $_.BoundingRect; , @($_.Text, [int]$r.X, [int]$r.Y, [int][math]::Ceiling($r.Width), [int][math]::Ceiling($r.Height)) })
+    })
+  }
+  $w.WriteLine(($row | ConvertTo-Json -Compress -Depth 5))
   $stream.Dispose()
 }
 $w.Close()

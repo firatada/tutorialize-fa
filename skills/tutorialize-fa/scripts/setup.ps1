@@ -1,6 +1,7 @@
 <#
-Check and install what tutorialize-fa needs on Windows (Python 3, Pillow, ffmpeg, yt-dlp, watch, OCR). One line per item:
-  ok | installed | missing (check mode) | needs you: <why>
+Check and install what tutorialize-fa needs on Windows (Python 3, Pillow, face detection, ffmpeg, yt-dlp, watch, OCR).
+One line per item: ok | installed | missing (check mode) | needs you: <why> | optional: <why>
+("optional" items do not fail the run: face detection only adds to the personal data pass).
 Idempotent: a second run changes nothing. Exit code 0 when every item is usable, 1 otherwise.
 
   setup.ps1 -Check              report only, change nothing
@@ -13,7 +14,7 @@ param([switch]$Check, [string]$OcrLang)
 $script:bad = 0
 function Say($item, $status) {
   Write-Output ("{0,-14} {1}" -f ($item + ':'), $status)
-  if ($status -notmatch '^(ok|installed)') { $script:bad++ }
+  if ($status -notmatch '^(ok|installed|optional)') { $script:bad++ }
 }
 function Refresh-Path {
   $env:Path = [Environment]::GetEnvironmentVariable('Path', 'Machine') + ';' + [Environment]::GetEnvironmentVariable('Path', 'User')
@@ -47,6 +48,30 @@ else {
     $v = Pil-Version
     if ($v) { Say 'pillow' "installed ($v, pip --user)" } else { Say 'pillow' "needs you: $py -m pip install --user Pillow failed; run it in a terminal to see why" }
   }
+}
+
+# --- face detection (optional: OpenCV and the YuNet model, for pii.py) -------------------
+# Optional: without it pii.py still runs, the faces are left to the visual check (layer 3).
+$faceUrl = 'https://github.com/opencv/opencv_zoo/raw/main/models/face_detection_yunet/face_detection_yunet_2023mar.onnx'
+$faceSha = '8F2383E4DD3CFBB4553EA8718107FC0423210DC964F9F4280604804ED2552FA4'
+$faceFile = Join-Path $env:LOCALAPPDATA 'tutorialize-fa\face_detection_yunet_2023mar.onnx'
+function Cv-Version { (& $py -c "import cv2; assert hasattr(cv2, 'FaceDetectorYN'); print(cv2.__version__)" 2>$null | Out-String).Trim() }
+function Face-Model-Ok { (Test-Path $faceFile) -and (Get-FileHash $faceFile -Algorithm SHA256).Hash -eq $faceSha }
+if (-not $py) { Say 'faces' 'optional: install Python 3 first (face detection off)' }
+else {
+  $cv = Cv-Version
+  $how = 'ok'
+  if (-not $Check -and -not $cv) { $null = & $py -m pip install --user --quiet opencv-python-headless 2>&1; $cv = Cv-Version; $how = 'installed' }
+  if (-not $Check -and $cv -and -not (Face-Model-Ok)) {
+    $null = New-Item -ItemType Directory -Force (Split-Path $faceFile)
+    try { Invoke-WebRequest -UseBasicParsing $faceUrl -OutFile $faceFile } catch { }
+    if (-not (Face-Model-Ok)) { Remove-Item $faceFile -ErrorAction SilentlyContinue }
+    $how = 'installed'
+  }
+  if ($cv -and (Face-Model-Ok)) { Say 'faces' "$how (OpenCV $cv, YuNet model)" }
+  elseif ($Check) { Say 'faces' 'optional: missing (face detection off; setup installs OpenCV with pip --user and a 230 KB model)' }
+  elseif (-not $cv) { Say 'faces' "optional: $py -m pip install --user opencv-python-headless failed (face detection off)" }
+  else { Say 'faces' "optional: the face model did not download from $faceUrl (face detection off)" }
 }
 
 # --- ffmpeg and yt-dlp (watch needs both) -----------------------------------------------

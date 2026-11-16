@@ -8,8 +8,10 @@ Times are mm:ss or hh:mm:ss everywhere: transcript lines "[mm:ss] text" or "[hh:
 "covers" ranges, "t" entries and "@mm:ss" / "@hh:mm:ss" in card text.
 Plain-text fields (title, kicker, glossary term, "t" labels, alt) are escaped; body, key, details,
 sub and glossary definitions are HTML. Data the page script reads is embedded as escaped JSON.
+Refuses (exit 2, no page written) when an image a card shows is not the file pii.py last wrote, as
+recorded in lesson.json "pii"; warns when that pass ran with --off or without OCR.
 """
-import html, json, re, sys
+import hashlib, html, json, os, re, sys
 
 src, tr_path, out = sys.argv[1:4]
 L = json.load(open(src, encoding='utf-8'))
@@ -29,6 +31,25 @@ kind = L.get('source_kind', 'video')
 if kind not in ('video', 'meeting', 'screen', 'audio'):
     sys.exit(f'source_kind must be video, meeting, screen or audio, not {kind!r}')
 gloss_h, full_h = WORDS[kind if kind in WORDS else 'recording']
+
+# personal data: every image the page shows must be the file pii.py wrote; otherwise no page is built
+imgs = list(dict.fromkeys(c['img'] for c in L['cards'] if c.get('img')))
+if imgs:
+    root = os.path.dirname(os.path.abspath(src))
+    pii = L.get('pii') or {}
+    stale = [i for i in imgs if not os.path.exists(os.path.join(root, i)) or pii.get('images', {}).get(i) !=
+             hashlib.sha256(open(os.path.join(root, i), 'rb').read()).hexdigest()[:16]]
+    if stale:
+        print('REFUSED: these images have not been through the personal data pass (or changed after it):\n  '
+                 + '\n  '.join(stale) + f'\nrun: python {os.path.join(os.path.dirname(os.path.abspath(__file__)), "pii.py")} '
+                 f'{src} <work-dir>', file=sys.stderr)
+        sys.exit(2)
+    if pii.get('mode') == 'off':
+        print('WARNING: the personal data pass was turned OFF for this lesson (pii.py --off); '
+              'its images are NOT blurred.')
+    elif not pii.get('ocr'):
+        print('WARNING: the personal data pass ran without OCR, so layers 1 and 2 did not run; '
+              'only the visual check (layer 3) protects these images.')
 
 
 def sec(t):

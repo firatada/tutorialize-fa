@@ -1,0 +1,14 @@
+{
+  "_about": "Layer 2 of pii.py. A label starts a text segment on screen; the value beside it (same line, to the right) or under it (next line, aligned) is blurred with the type named by its group. Case, accents, dotless i and punctuation are ignored; labels of 6 or more letters also match OCR misreadings (80 % similar). Add labels in any language. 'birth' lists the words that make a nearby date a date of birth (layer 1).",
+  "labels": {
+    "id number": ["Kimlik No", "Kimlik Numarası", "TC Kimlik No", "T.C. Kimlik No", "TC Kimlik Numarası", "TC No", "TCKN", "Vatandaşlık No", "Pasaport No", "Seri No", "Personal No", "Personal number", "Personal ID", "ID No", "ID number", "Identity number", "National ID", "National ID number", "Passport No", "Passport number", "SSN", "Social security number", "Tax ID", "Vergi No", "VKN"],
+    "phone": ["Telefon", "Telefon No", "Tel", "Cep", "Cep Telefonu", "Cep Tel", "Ev Telefonu", "İş Telefonu", "GSM", "Phone", "Phone number", "Mobile", "Mobile phone", "Mobile number", "Telephone", "Cell", "Cell phone"],
+    "email": ["E-posta", "E-posta adresi", "Eposta", "E-mail", "E-mail address", "Email", "Email address", "Mail adresi"],
+    "address": ["Adres", "Ev Adresi", "İş Adresi", "Açık Adres", "İkamet Adresi", "Address", "Home address", "Street address", "Residential address", "Mailing address", "Posta Kodu", "Postal code", "Postcode", "ZIP", "ZIP code", "İl", "İlçe", "Şehir", "Semt", "City", "City or district", "District", "Province"],
+    "birth date": ["Doğum Tarihi", "D. Tarihi", "Date of birth", "Birth date", "Birthdate", "DOB"],
+    "birth place": ["Doğum Yeri", "Place of birth", "Birthplace"],
+    "name": ["Ad Soyad", "Adı Soyadı", "Ad", "Adı", "Soyad", "Soyadı", "İsim", "İsim Soyisim", "Anne Adı", "Baba Adı", "Kızlık Soyadı", "Müşteri Adı", "Name", "Full name", "First name", "Middle name", "Last name", "Surname", "Given name", "Mother's name", "Father's name", "Maiden name", "Customer name", "Account holder"],
+    "account": ["IBAN", "Hesap No", "Hesap Numarası", "Kart No", "Kart Numarası", "Account number", "Account No", "Card number"]
+  },
+  "birth": ["Doğum", "Doğum Tarihi", "D. Tarihi", "Birth", "Date of birth", "Birth date", "DOB", "Born"]
+}

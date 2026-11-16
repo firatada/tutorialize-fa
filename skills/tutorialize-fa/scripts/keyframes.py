@@ -12,7 +12,8 @@ sheet: a contact sheet of candidate frames, each labelled with its time and file
   --step N takes the ranges of step N (counted among steps only) from lesson.json.
 crop: cuts a box given in the input image's pixels and prints the "img_crop" value for lesson.json.
 blur: pixelates and blurs each box (pixels of the input image) and prints one line per box, for the
-  report. The input and output may be the same file.
+  report. The input and output may be the same file. pii.py blurs the same way; use it for the
+  lesson's images, since the build accepts only images that pii.py wrote.
 """
 import json, re, sys
 from pathlib import Path
@@ -104,18 +105,29 @@ def crop(args):
     print(json.dumps({'img_crop': {'frame': Path(src).name, 'box': [x, y, x2 - x, y2 - y]}}))
 
 
+def blur_boxes(im, boxes):
+    """Pixelate, then blur, each box of a PIL image in place. The block is half the box's shorter
+    side (at least 8 px), so a line of text becomes one or two rows of blocks and cannot be read."""
+    for x, y, w, h in boxes:
+        x, y = max(0, int(x)), max(0, int(y))
+        x2, y2 = min(im.width, int(x + w)), min(im.height, int(y + h))
+        if x2 <= x or y2 <= y:
+            continue
+        r = im.crop((x, y, x2, y2))
+        k = max(8, min(r.size) // 2)
+        small = r.resize((max(1, -(-r.width // k)), max(1, -(-r.height // k))), Image.BOX)
+        im.paste(small.resize(r.size, Image.NEAREST).filter(ImageFilter.GaussianBlur(k / 2)), (x, y))
+    return im
+
+
 def blur(args):
     src, out, boxes = args[0], args[1], [box(b) for b in args[2:]]
     if not boxes:
         sys.exit('give at least one box x,y,w,h')
-    im = Image.open(src).convert('RGB')
+    im = blur_boxes(Image.open(src).convert('RGB'), boxes)
     for x, y, w, h in boxes:
-        r = im.crop((x, y, x + w, y + h))
-        small = r.resize((max(1, r.width // 12), max(1, r.height // 12)), Image.BILINEAR)
-        im.paste(small.resize(r.size, Image.NEAREST).filter(ImageFilter.GaussianBlur(4)), (x, y))
         print(f'blurred {Path(out).name} {x},{y},{w},{h}')
     im.save(out, quality=90)
-
 
 if __name__ == '__main__':
     if len(sys.argv) < 4 or sys.argv[1] not in ('sheet', 'crop', 'blur'):

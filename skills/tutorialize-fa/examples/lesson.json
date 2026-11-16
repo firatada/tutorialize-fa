@@ -1,4 +1,5 @@
 {
+  "pii": {"mode": "on", "ocr": true, "faces": true, "at": "2026-11-16T16:00:29", "images": {"img/01-water.jpg": "2cca9284e61aab5a"}},
   "title": {"en": "Brew loose leaf tea", "tr": "Dökme çay demleme"},
   "sub": {"en": "A synthetic two step example for tutorialize-fa", "tr": "tutorialize-fa için uydurma, iki adımlı bir örnek"},
   "video_id": "",

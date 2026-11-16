@@ -1,6 +1,6 @@
 #!/bin/sh
 # Check and install what tutorialize-fa needs on macOS and Linux. One line per item:
-#   ok | installed | missing (check mode) | needs you: <why>
+#   ok | installed | missing (check mode) | needs you: <why> | optional: <why> (does not fail the run)
 # Idempotent: a second run changes nothing. Exit code 0 when every item is usable, 1 otherwise.
 #   setup.sh --check   report only, change nothing
 #   setup.sh           install what is missing (Homebrew on macOS; Linux prints the command)
@@ -13,7 +13,7 @@ OS=$(uname -s)
 
 say() {
   printf '%-14s %s\n' "$1:" "$2"
-  case "$2" in ok*|installed*) ;; *) BAD=1 ;; esac
+  case "$2" in ok*|installed*|optional*) ;; *) BAD=1 ;; esac
 }
 has() { command -v "$1" >/dev/null 2>&1; }
 
@@ -44,6 +44,34 @@ else
   if V=$(pil) && [ -n "$V" ]; then say pillow "installed ($V)"
   elif [ "$OS" = Darwin ]; then say pillow "needs you: brew install pillow (or: $PY -m pip install --user Pillow)"
   else say pillow "needs you: sudo apt install python3-pil (or: $PY -m pip install --user Pillow)"; fi
+fi
+
+# face detection (optional: OpenCV and the YuNet model, for pii.py; without it faces are left to the
+# visual check)
+FACE_URL=https://github.com/opencv/opencv_zoo/raw/main/models/face_detection_yunet/face_detection_yunet_2023mar.onnx
+FACE_SHA=8f2383e4dd3cfbb4553ea8718107fc0423210dc964f9f4280604804ed2552fa4
+FACE_FILE="$HOME/.cache/tutorialize-fa/face_detection_yunet_2023mar.onnx"
+cv() { "$PY" -c "import cv2; assert hasattr(cv2, 'FaceDetectorYN'); print(cv2.__version__)" 2>/dev/null; }
+model_ok() {
+  [ -f "$FACE_FILE" ] || return 1
+  S=$( (shasum -a 256 "$FACE_FILE" 2>/dev/null || sha256sum "$FACE_FILE") | cut -d' ' -f1)
+  [ "$S" = "$FACE_SHA" ]
+}
+if [ -z "$PY" ]; then
+  say faces "optional: install Python 3 first (face detection off)"
+else
+  CV=$(cv); HOW=ok
+  if [ -z "$CV" ] && [ $CHECK = 0 ]; then "$PY" -m pip install --user --quiet opencv-python-headless >/dev/null 2>&1; CV=$(cv); HOW=installed; fi
+  if [ -n "$CV" ] && ! model_ok && [ $CHECK = 0 ]; then
+    mkdir -p "$(dirname "$FACE_FILE")"
+    curl -fsSL "$FACE_URL" -o "$FACE_FILE" 2>/dev/null
+    model_ok || rm -f "$FACE_FILE"
+    HOW=installed
+  fi
+  if [ -n "$CV" ] && model_ok; then say faces "$HOW (OpenCV $CV, YuNet model)"
+  elif [ $CHECK = 1 ]; then say faces "optional: missing (face detection off; setup installs OpenCV with pip --user and a 230 KB model)"
+  elif [ -z "$CV" ]; then say faces "optional: $PY -m pip install --user opencv-python-headless failed (face detection off)"
+  else say faces "optional: the face model did not download from $FACE_URL (face detection off)"; fi
 fi
 
 # ffmpeg and yt-dlp (the watch plugin needs both)

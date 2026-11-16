@@ -38,15 +38,24 @@ read the filtered OCR lines (screens.md)
 choose the steps in learning order, not in the order things were said
 for each step:
     keyframes.py sheet -> view the contact sheet, pick the frame, view it at full size
-    keyframes.py crop when only part of the frame matters
-    check the chosen image for personal data; blur or crop every instance (below)
+    keyframes.py crop when only part of the frame matters (the crop goes into img/)
     write title, body, details (EN + TR), alt text and the time ranges it covers
 put everything left over into + cards
-build the page
+personal data pass (below), after the last image is in img/ and before any build:
+    pii.py <lesson.json> <work> --names "<every person named in the recording>"
+    layer 3: view every image in img/ at full size, asking only
+             "is there personal data here that layers 1 and 2 missed?"
+    for each miss: pii.py <lesson.json> <work> --add <img>:<x>,<y>,<w>,<h>:<type>; view it again
+    view the review sheet <work>/pii/pii-review.jpg
+build the page (it refuses images the pass did not write)
 while the build reports unmapped transcript lines:
     assign them to a step or a + card, rebuild
 serve the folder, check the page in a browser in both languages; delete the screenshots
 report: page path, coverage, what was condensed and where it went, what was blurred
+        (image, type, layer, from <work>/pii/report.txt) and the review sheet's path
+when the user says "keep this one" or "also blur that":
+    pii.py <lesson.json> <work> --keep <img>#<n>  or  --add <img>:<x>,<y>,<w>,<h>:<type>
+    rebuild the page
 ```
 The OCR language must be the recording's: a Turkish recogniser reads English with only small
 l/I slips, an English one garbles Turkish letters.
@@ -75,19 +84,43 @@ l/I slips, an English one garbles Turkish letters.
   a gap in coverage. The build's coverage check is the final proof, not a substitute for this.
 
 ### Personal data in key frames
-Before the page is built, view every chosen frame at full size and look for ID or personal
-numbers, addresses, phone numbers, e-mail addresses, account numbers and IBANs, card numbers,
-dates of birth and signatures, in the app on screen and in any other window or tab that shows.
-Crop it out where the step does not need that part of the screen, otherwise blur it with
-`keyframes.py blur` on the copy in `img/`. Never leave the unblurred file in `img/`. Call faces in
-video tiles to the user's attention instead of deciding for them. The report lists each blurred
-image and what was hidden ("04-customer.jpg: personal number, phone, e-mail, address").
+Personal data is blurred **by default**, everyone's, the user's own included, in every image the
+page shows. `scripts/pii.py` finds it in layers:
+- **Layer 1, patterns** (OCR word boxes): Turkish ID numbers with their checksum, IBANs of any
+  country (mod 97), payment cards (Luhn), phone numbers (Turkish and `+<country>` formats, judged
+  by how the digits are grouped), e-mail addresses (also any OCR word with `@` inside), street
+  addresses (`Mah.`, `Cad.`, `Sokak`, `Street`, ... or two weaker markers such as `No:` and `Daire`)
+  and dates next to a birth label. A number OCR split into several words still matches.
+- **Layer 2, labels**: the value beside or under a caption from `scripts/pii-labels.json` (EN and
+  TR, editable): ID, phone, e-mail, address, birth date and place, and names (`Ad Soyad`, `First
+  name`, `Anne Adı`, ...). Names without a caption are caught by `--names`: pass every person named
+  in the recording or on screen, the meeting's participants included.
+- **Faces**: OpenCV's YuNet detector, when setup installed it.
+- **Layer 3, visual, mandatory and separate**: view every image in `img/` at full size and ask only
+  "is there personal data here that layers 1 and 2 missed?" Look for small text OCR could not read
+  (names in video tiles and window titles, file names, URLs, user folders in paths), signatures,
+  faces the detector missed, and any other window or tab that shows. Add a rectangle for each with
+  `--add`, then view the image again.
+
+`pii.py` keeps the originals in `<work>/pii/originals/` and writes only blurred files into `img/`,
+so an unblurred image never stays in the lesson folder. It records each result's hash in the `pii`
+line of `lesson.json`, and the build refuses to run when an image differs from what the pass
+wrote: re-crop or replace an image and the pass must run again. Every run writes the review sheet
+`<work>/pii/pii-review.jpg` (left: each region numbered with its type and layer; right: the image
+as in `img/`) and `<work>/pii/report.txt`. Both stay in the working folder, never in the lesson
+output. The user turns the pass off only explicitly, for one run: `pii.py ... --off`; the build
+then warns every time until the pass runs again. Cropping away a part of the frame the step does
+not need is still the first choice; blurring covers what must stay in the picture.
 
 ## Output
 `~/tutorials/<slug>/`: `index.html`, `lesson.json`, `transcript.txt`, `img/`.
 Never a temporary or scratch folder: a reboot can clear it.
+The working folder (`<work>`: frames, OCR, and `pii/` with the unblurred originals and the review
+sheet) sits outside the lesson folder, never inside it.
 
 ## lesson.json
+- `pii`: written by `pii.py`, never by hand: `mode` (`on` or `off`), whether OCR and face
+  detection ran, the time, and each image's hash. The build checks it.
 - `source_kind`: `video` (default), `meeting`, `screen` or `audio`. The page's own wording follows
   it ("Words used in the video / meeting / recording", "Videoda / Toplantıda / Kayıtta geçen
   kelimeler").
@@ -110,8 +143,11 @@ Never a temporary or scratch folder: a reboot can clear it.
 ## Files
 Run the `.ps1` scripts as `powershell -NoProfile -ExecutionPolicy Bypass -File <script> ...`.
 - `scripts/setup.ps1` (Windows) / `scripts/setup.sh` (macOS, Linux): checks Python 3, Pillow,
-  ffmpeg, yt-dlp and the `watch` plugin, installs what is missing at user level, prints one line
-  per item (`ok`, `installed`, `missing`, `needs you: <why>`), exits 1 if anything is still missing.
+  face detection, ffmpeg, yt-dlp and the `watch` plugin, installs what is missing at user level,
+  prints one line per item (`ok`, `installed`, `missing`, `needs you: <why>`, `optional: <why>`),
+  exits 1 if anything other than an optional item is still missing. Face detection is optional:
+  OpenCV (`pip --user opencv-python-headless`) and the 230 KB YuNet model, checked by its SHA-256,
+  kept in `%LOCALAPPDATA%\tutorialize-fa\` or `~/.cache/tutorialize-fa/`.
   `setup.ps1 [-Check] [-OcrLang <tag>]`, `setup.sh [--check]`. `-OcrLang` installs that Windows
   OCR language through one UAC prompt (e.g. `tr`, `en`, `de`, or a full tag such as `pt-BR`).
 - `scripts/prepare.py`: runs the transcribe lane and the frames lane at the same time and writes
@@ -123,21 +159,35 @@ Run the `.ps1` scripts as `powershell -NoProfile -ExecutionPolicy Bypass -File <
   first with `ffmpeg -i <video> -vn -ac 1 -ar 16000 <work>/audio.wav`; `<whisperx>` is
   `WATCH_WHISPERX_BIN` in the watch plugin's settings). Run it in the background and keep working.
 - `scripts/ocr-dir.ps1` (Windows only): built-in Windows OCR over a frame folder.
-  `ocr-dir.ps1 -Dir <frames> -Out <ocr.jsonl> -Lang <tag>`; without an installed `-Lang` it
-  falls back to the user profile languages, and fails if Windows has no OCR language at all.
+  `ocr-dir.ps1 -Dir <frames> -Out <ocr.jsonl> -Lang <tag> [-Words]`; without an installed `-Lang`
+  it falls back to the user profile languages, and fails if Windows has no OCR language at all.
+  `-Words` adds `size` and, per line, each word's box `[text, x, y, w, h]` in the image file's own
+  pixels; `lines` stays a list of strings, so `screens.py` reads both forms.
 - `scripts/screens.py`: groups frames into distinct screens and filters noisy OCR lines.
   `python screens.py <ocr.jsonl> <out.md> [--kind video|screen|meeting] [ratio] [--dropped <file>] [--raw]`
   `--kind video` or `screen` (default) uses ratio 0.7; `--kind meeting` uses 0.35, because a call
   keeps changing text the talk does not (captions, a clock, video tiles): on a 98-minute call 0.7
   gave 1,636 screens and 0.35 gave 205. An explicit ratio overrides `--kind`. `--dropped` lists
   every cut line with its reason; `--raw` turns the filter off.
+- `scripts/pii.py` (Pillow; Windows OCR; OpenCV optional): the personal data pass over every
+  image the lesson shows.
+  `python pii.py <lesson.json> <work> [--names "A B,C D"] [--add <img>:<x>,<y>,<w>,<h>[:<type>] ...]
+  [--keep <img>#<n> ...] [--reset-edits] [--off] [--sheet <out.jpg>] [--no-faces] [--lang <tag>]
+  [--scales 2,3]`. OCR runs at 2x and 3x, in the lesson's language and in English, and is cached
+  by file hash, so a re-run with a new `--keep` or `--add` takes seconds. `--names`, `--add` and
+  `--keep` are remembered in `<work>/pii/edits.json`. Prints one line per region (`id, type,
+  layer, box, blurred|kept, masked text`); ids look like `04-customer.jpg#3`.
+- `scripts/pii-labels.json`: the layer 2 captions by type, and the words that make a date a birth
+  date. Add a language or a caption here, not in the code.
 - `scripts/keyframes.py` (Pillow): key frame helpers.
   `sheet <frames> <out.jpg> <from>-<to> [--n 12] [--screens screens.md]`, or
   `--lesson lesson.json --step N`, or `--at <t>,<t>`: a contact sheet of candidate frames, each
   labelled with its time and file name (with `--screens`, the screen changes in that range).
   `crop <in> <out> x,y,w,h`: prints the `img_crop` value.
-  `blur <in> <out> x,y,w,h [...]`: pixelates and blurs each box; prints one line per box for the report.
-- `scripts/lesson-build.py` + `lesson-template.html`: page from `lesson.json`; exits 1 on any unmapped line.
+  `blur <in> <out> x,y,w,h [...]`: pixelates and blurs each box, the same blur as `pii.py`; for
+  images outside a lesson, since the build accepts only images `pii.py` wrote.
+- `scripts/lesson-build.py` + `lesson-template.html`: page from `lesson.json`; exits 1 on any
+  unmapped line, and 2 (no page written) when an image has not been through `pii.py`.
   `python lesson-build.py <lesson.json> <transcript.txt> <index.html>`
 - `examples/`: a small worked `lesson.json` with its `transcript.txt` and image, showing every
   field, a + card between steps, a step with two ranges and a card with none.
@@ -154,7 +204,14 @@ Run the `.ps1` scripts as `powershell -NoProfile -ExecutionPolicy Bypass -File <
   arguments (`-File x.ps1 -Dir <path>`), or find them by wildcard
   (`Get-ChildItem <parent> -Filter '*standup*.mp4'`); `prepare.py` passes every path as an argument.
 
-## Known gaps (v0.3)
-- OCR runs on Windows only; elsewhere the skill works from the transcript and the frames.
+## Known gaps (v0.4)
+- OCR runs on Windows only; elsewhere the skill works from the transcript and the frames, and the
+  personal data pass has only face detection and the visual check (the build warns).
+- Windows OCR misreads or skips small text: on 1280 px meeting frames it skipped short values
+  (a three-letter surname), garbled e-mail domains and video tile names, and in a test it dropped whole lines of
+  repeated 1s. Layer 3 exists for this; the pass reduces the looking, it does not replace it.
+- No detector for signatures or handwriting; layer 3 only.
+- Layer 2 leans towards blurring: a caption-like word can blur a harmless value next to it. The
+  review sheet shows each region, and `--keep` brings it back.
 - OCR runs one frame at a time in one process; it is the longest part of the frames lane.
 - The page languages are English and Turkish.
