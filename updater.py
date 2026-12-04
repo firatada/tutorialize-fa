@@ -93,6 +93,8 @@ def install(found, target=INSTALL, start=True, register=True):
     Returns once the installer has started; the installer then closes this tray. A file that does
     not match its hash is deleted and nothing is run."""
     target = Path(target)
+    if not (target / "python" / "pythonw.exe").is_file():  # a development folder: its parent is no install
+        raise RuntimeError("this is not an installed copy, so nothing was changed")
     downloads = target / "downloads"
     downloads.mkdir(parents=True, exist_ok=True)
     part = downloads / (found["name"] + ".part")

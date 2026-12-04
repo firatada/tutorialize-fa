@@ -16,6 +16,7 @@ const ICON = {
   chevron: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   check: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   folder: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7.5A1.5 1.5 0 0 1 4.5 6h4l2 2h7A1.5 1.5 0 0 1 19 9.5v8A1.5 1.5 0 0 1 17.5 19h-13A1.5 1.5 0 0 1 3 17.5z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>',
+  update: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v10m0 0-4-4m4 4 4-4M5 15.5V18a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-2.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>',
 };
 const BARS = 16;
 const ROW_BARS = 8;  // the narrow meter beside a source: 16 bars there were a pixel wide each and read as a broken line
@@ -469,6 +470,48 @@ function workday() {
 }
 
 // ---------------------------------------------------------------------------------------------
+// a new version: one notice above the tabs, and the whole notice is the button that installs it
+// ---------------------------------------------------------------------------------------------
+async function startUpdate() {
+  const u = tray?.update;
+  if (!u || u.state === 'working') return;
+  ui.updateWhy = await api().update();  // null: started; else why not, said here where it was pressed
+  if (!ui.updateWhy) tray.update = { ...u, state: 'working', error: null };
+  ui.lastState = null;
+  render();
+}
+
+function updateNotice() {
+  const u = tray?.update;
+  if (!u) return null;
+  const working = u.state === 'working';
+  const why = working ? null : (ui.updateWhy || u.error);
+  const b = el('button', { type: 'button', class: `p-update${working ? ' working' : ''}`, 'aria-busy': working ? 'true' : null,
+    'aria-disabled': working ? 'true' : null, onclick: startUpdate },
+    el('span', { class: 'p-update-icon', html: working ? ICON.spinner : ICON.update }),
+    el('span', { class: 'p-update-text' },
+      el('strong', {}, working ? `Updating to version ${u.version}` : `Version ${u.version} is ready`),
+      el('span', {}, working ? 'The app closes and opens again by itself. Your recordings stay as they are.'
+        : 'Update now · reopens by itself in a minute'),
+      why ? el('span', { class: 'p-update-why', role: 'alert' }, why) : null));
+  return b;
+}
+
+// the notice grows open where it appears, as every new thing in the panel does (design.md, "What opens,
+// appears, leaves or moves is animated"); the window follows the page's height through fit()
+function paintUpdate() {
+  const slot = $('p-update');
+  const had = slot.childElementCount > 0;
+  const n = updateNotice();
+  slot.replaceChildren(...(n ? [n] : []));
+  if (n && !had && ui.updateSeen && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    n.animate([{ opacity: 0, transform: 'translateY(-4px)' }, { opacity: 1, transform: 'none' }],
+      { duration: 200, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' });
+  }
+  ui.updateSeen = true;
+}
+
+// ---------------------------------------------------------------------------------------------
 // drawing
 // ---------------------------------------------------------------------------------------------
 function render() {
@@ -494,6 +537,7 @@ function render() {
   const focus = document.activeElement?.closest('[data-keep]')?.dataset.keep;
   $('meeting').replaceChildren(...(LIVE.includes(m.state) ? meetingLive(m, tray?.levels) : meetingIdle(tray?.levels)));
   $('workday').replaceChildren(...workday());
+  paintUpdate();
   if (focus) document.querySelector(`[data-keep="${focus}"]`)?.focus();
 }
 
@@ -559,7 +603,9 @@ async function poll() {
     tray = await api().state();
   } catch { /* the tray is busy this instant */ }
   const m = tray?.meeting || {};
-  const key = `${m.state}|${m.id}|${m.broken}|${tray?.workday?.state}|${tray?.workday?.left != null}`;
+  const u = tray?.update;
+  const key = `${m.state}|${m.id}|${m.broken}|${tray?.workday?.state}|${tray?.workday?.left != null}|${u?.version}|${u?.state}|${u?.error}`;
+  if (ui.updateWhy && m.state && !LIVE.includes(m.state) && tray?.workday?.state === 'idle') ui.updateWhy = null;  // the recording that blocked it is over
   if (ui.starting && m.state && m.state !== 'starting' && LIVE.includes(m.state)) ui.starting = false;
   if (ui.starting && m.state === 'failed') { ui.starting = false; say(m.why || 'The meeting could not be recorded.'); }
   if (ui.stopping && !LIVE.includes(m.state)) {

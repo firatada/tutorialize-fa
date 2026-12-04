@@ -86,7 +86,8 @@ MEETING_SAVE_WAIT = 600  # seconds a stopped meeting gets to hand its file to th
 PANEL_TITLE = "Voice to Text Recorder"
 PANEL_CSS_W = 360        # the page's width (panel.css .panel), in CSS px
 PANEL_GAP = 12           # CSS px between the panel and the screen's edge
-UPDATE_FIRST = 60        # seconds after start before the first look for an update
+NIN_BALLOONUSERCLICK = 0x0405  # what the icon is told when its notification is clicked
+UPDATE_FIRST = 60       # seconds after start before the first look for an update
 UPDATE_EVERY = 6 * 3600  # seconds between looks (updater.py; never without <install>\update-from.txt)
 
 DATA.mkdir(exist_ok=True)
@@ -454,8 +455,9 @@ class Panel:
         return self.zoom
 
 
-def draw(state):
-    """A filled tile, so the sign reads on a light and a dark taskbar alike."""
+def draw(state, badge=False):
+    """A filled tile, so the sign reads on a light and a dark taskbar alike. With `badge`, a blue dot
+    in its top right corner: a new version is ready (a click on the icon shows it)."""
     from PIL import Image, ImageDraw
     n = 64
     im = Image.new("RGBA", (n, n), (0, 0, 0, 0))
@@ -468,6 +470,9 @@ def draw(state):
         d.rectangle((36, 17, 44, n - 18), fill=(240, 180, 41, 255))
     else:
         d.polygon([(23, 16), (23, n - 17), (n - 16, n // 2)], fill=(214, 219, 226, 255))
+    if badge:  # a white ring keeps it apart from the tile and from a dark taskbar
+        d.ellipse((n - 30, 0, n, 30), fill=(255, 255, 255, 255))
+        d.ellipse((n - 26, 4, n - 4, 26), fill=(27, 77, 245, 255))
     return im
 
 
@@ -496,8 +501,15 @@ class Api:
         left = None
         if rec.state == "paused" and rec.paused_at is not None:
             left = max(0, round(PAUSE_LIMIT - (time.monotonic() - rec.paused_at)))
+        up = CTX.get("update") or {}
         return {"meeting": meeting.status(), "levels": meeting.levels(),
-                "workday": {"state": rec.state, "left": left, "status": STATUS[rec.state]}}
+                "workday": {"state": rec.state, "left": left, "status": STATUS[rec.state]},
+                "update": {"version": up["version"], "state": CTX.get("updating"),
+                           "error": CTX.get("update_error")} if up else None}
+
+    def update(self):
+        """The panel's update notice was pressed: None when the update has started, else why not."""
+        return CTX["begin_update"]()
 
     def levels(self):
         """The meters alone, asked for many times a second: the recording's while one runs, else the listener's."""
@@ -630,6 +642,9 @@ def main():
             if lparam == pw.WM_LBUTTONUP and webview:
                 threading.Thread(target=panel.toggle, daemon=True).start()
                 return
+            if lparam == NIN_BALLOONUSERCLICK and webview and update:  # "Update available" was clicked:
+                threading.Thread(target=panel.show, daemon=True).start()  # the panel holds the notice
+                return
             if lparam in (pw.WM_LBUTTONUP, pw.WM_RBUTTONUP):
                 self.update_menu()  # the folder line and the greyed items as they are this moment
                 lparam = pw.WM_RBUTTONUP
@@ -649,9 +664,12 @@ def main():
             state = "idle"
         tip = TIPS_MEETING if m in ("starting", "recording", "paused", "stopping", "closing") and rec.state == "idle" \
             else TIPS[rec.state if rec.state != "idle" else state]
-        if icon and painted[0] != (state, tip):
-            painted[0] = (state, tip)
-            icon.icon, icon.title = draw(state), tip
+        badge = bool(update)
+        if badge:
+            tip += f" · version {update['version']} is ready"
+        if icon and painted[0] != (state, tip, badge):
+            painted[0] = (state, tip, badge)
+            icon.icon, icon.title = draw(state, badge), tip
             icon.update_menu()
 
     def show(icon, state):
@@ -733,14 +751,14 @@ def main():
 
     update = {}  # the release waiting to be installed, as updater.check() gave it
 
-    def update_now(icon, item):
+    def begin_update():
+        """Starts the update; None once it has started, else the sentence that says why not."""
+        if CTX.get("updating"):
+            return None
         if rec.state != "idle" or meeting.busy():
-            icon.notify("Stop the recording first, then choose Update again. Nothing recorded is lost.",
-                        "Update waits for the recording")
-            return
+            return "Stop the recording first, then update. Nothing recorded is lost."
         found = dict(update)
-        icon.notify(f"Installing version {found['version']}. Voice to Text closes and opens again by "
-                    "itself in about a minute. Your recordings stay as they are.", "Updating Voice to Text")
+        CTX["updating"], CTX["update_error"] = "working", None
 
         def go():
             try:
@@ -748,9 +766,21 @@ def main():
                 log(f"update to {found['version']} started")
             except Exception as e:
                 log(f"update failed: {e!r}")
-                icon.notify(f"The update could not be installed: {str(e)[:150]}. The current version "
-                            "keeps working.", "Update not installed")
+                CTX["updating"] = None
+                CTX["update_error"] = (f"The update could not be installed: {str(e)[:150]}. "
+                                       "This version keeps working.")
+                if not panel.shown:  # an open panel already says it on the notice that was pressed
+                    icon.notify(CTX["update_error"], "Update not installed")
         threading.Thread(target=go, daemon=True).start()
+        return None
+
+    def update_now(icon, item):
+        why = begin_update()
+        if why:
+            icon.notify(why, "Update waits for the recording")
+        else:
+            icon.notify(f"Installing version {update.get('version')}. Voice to Text closes and opens again "
+                        "by itself in about a minute. Your recordings stay as they are.", "Updating Voice to Text")
 
     items = [
         # bold and first while a release waits; hidden otherwise
@@ -770,11 +800,12 @@ def main():
         pystray.MenuItem("Quit", quit_),
     ]
     if webview:
-        items[:0] = [pystray.MenuItem("Open the recorder panel", lambda icon, item: panel.show()),
-                     pystray.Menu.SEPARATOR]
+        items[1:1] = [pystray.MenuItem("Open the recorder panel", lambda icon, item: panel.show()),
+                      pystray.Menu.SEPARATOR]  # after the Update item, which stays first
     icon = Icon("voice-to-text-recorder", draw("idle"), TIPS["idle"], pystray.Menu(*items))
 
-    CTX.update(rec=rec, meeting=meeting, panel=panel, icon=icon, repaint=repaint, actions={
+    CTX.update(rec=rec, meeting=meeting, panel=panel, icon=icon, repaint=repaint, update=update,
+               begin_update=begin_update, actions={
         "start": lambda: start(icon), "pause": lambda: pause(icon), "resume": lambda: resume(icon),
         "stop": lambda: stop(icon), "open_last": lambda: open_app(icon, None)})
 
@@ -830,14 +861,16 @@ def main():
             except Exception as e:  # offline, a proxy, GitHub down: the next look tries again
                 log(f"update check: {e!r}")
                 found = None
-            update.clear()
-            update.update(found or {})
+            if not CTX.get("updating"):
+                update.clear()
+                update.update(found or {})
+            repaint(icon)  # the dot on the icon, and its tooltip
             icon.update_menu()
             if found and found["version"] != told:
                 told = found["version"]
                 log(f"update {told} available")
-                icon.notify(f"Version {told} is ready. Right-click the Voice to Text icon and choose "
-                            "Update.", "Update available")
+                icon.notify(f"Version {told} is ready. Click here, or the Voice to Text icon, to update.",
+                            "Update available")
             time.sleep(UPDATE_EVERY)
 
     def wait_show():

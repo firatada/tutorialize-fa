@@ -100,6 +100,23 @@ body.panel-page::before { display: none; }
 .p-links { display: flex; flex-wrap: wrap; gap: .25rem .75rem; font-size: 13px; }
 .p-links .btn { font-size: 13px; padding-inline: .4rem; }
 
+/* a new version is ready: the whole notice is the button that installs it */
+.p-update-slot:empty { display: none; }
+.p-update { display: flex; align-items: flex-start; gap: .6rem; width: 100%; padding: .6rem .7rem; text-align: left;
+  font: inherit; color: var(--text); background: var(--accent-soft); border: 1px solid var(--accent);
+  border-radius: var(--radius-card); cursor: pointer; transition: transform 160ms ease-out, filter 150ms ease-out; }
+.p-update:hover { filter: brightness(.97); }
+.p-update:active { transform: scale(.98); }
+.p-update:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.p-update.working { cursor: default; }
+.p-update.working:active { transform: none; }
+.p-update-icon { flex: none; width: 20px; height: 20px; color: var(--accent); margin-top: 1px; }
+.p-update-icon svg { width: 100%; height: 100%; }
+.p-update-text { display: grid; gap: .1rem; font-size: 12px; color: var(--muted); line-height: 1.4; }
+.p-update-text strong { font-size: 13px; color: var(--text); font-weight: 600; }
+.p-update-why { color: var(--err); font-weight: 600; }
+@media (prefers-reduced-motion: reduce) { .p-update { transition: none; } .p-update:active { transform: none; } }
+
 #toast:empty { display: none; }
 .toast { bottom: .6rem; max-width: calc(100vw - 1.2rem); }
 
