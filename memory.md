@@ -3,6 +3,12 @@
 Operational facts that change when the code changes. The procedure itself lives in
 [`skills/tutorialize-fa/SKILL.md`](./skills/tutorialize-fa/SKILL.md); the user view in [`README.md`](./README.md).
 
+## Repo and install
+- The GitHub repo is private (since 2026-11-16): the voice-to-text product it may feed is meant to be commercial.
+- Install on this machine: `~/.claude/skills/tutorialize-fa` is a junction to this clone's `skills\tutorialize-fa`, so edit in the clone.
+- Push only with `git -c credential.helper= -c "credential.helper=!gh auth git-credential" push`; the account in the Windows credential manager gets "Repository is disabled".
+- Every push needs the maintainer's approval.
+
 ## Files
 | File | What it does |
 |---|---|
@@ -83,13 +89,14 @@ Operational facts that change when the code changes. The procedure itself lives 
 - OCR scale on a 1280 px form screenshot: 1x garbled most 8 px text (personal number read with a wrong digit, captions lost); 2x and 3x read most captions and values; the English recogniser reads English UI better, the Turkish one Turkish values, so both run.
 
 ## Test log
-- 2026-11-16, first real meeting (98 min, 2,520 transcript lines, 5,921 frames, run on 0.2.0): frames 101 s, OCR 845 s, screens 82 s, key frame choice and crop 327 s, writing lesson.json 493 s; WhisperX large-v3-turbo on CPU int8 6,590 s. Run in sequence, the jobs that 0.3.0 runs in parallel summed to about 7,630 s; in parallel the wall time is about 6,600 s (the transcription). Screens: ratio 0.7 gave 1,636, 0.35 gave 205 (re-run with `--kind meeting`: 205). Found the 0.3.0 fixes: `@hh:mm:ss` linking to the wrong second, the narrow plain-text time column, an apostrophe in the title breaking the page script, + cards shifting step numbers, "video" wording on a meeting, and personal data left visible in key frames.
+- 2026-11-16, first real meeting (98 min, 2,520 transcript lines, 5,921 frames, run on 0.2.0): frames 101 s, OCR 845 s, screens 82 s, key frame choice and crop 327 s, writing lesson.json 493 s; WhisperX large-v3-turbo on CPU int8 6,590 s (about 1 h 50 min for the 98-minute meeting; the rest of the run took about 35 min). Run in sequence, the jobs that 0.3.0 runs in parallel summed to about 7,630 s; in parallel the wall time is about 6,600 s (the transcription). Screens: ratio 0.7 gave 1,636, 0.35 gave 205 (re-run with `--kind meeting`: 205). Found the 0.3.0 fixes: `@hh:mm:ss` linking to the wrong second, the narrow plain-text time column, an apostrophe in the title breaking the page script, + cards shifting step numbers, "video" wording on a meeting, and personal data left visible in key frames.
 - 2026-11-16, 0.3.0 rebuilt that lesson into a scratch copy with `source_kind: meeting`, a title holding `'`, `"`, `</script>` and Turkish letters, and a + card moved between steps 2 and 3: coverage 2520/2520; no script error; titles shown literally in both languages; numbering 1 2 + 3 ... 22; time column 64 px in the muted colour; with a test `video_id`, 3,146 time links all pointing at the right second. Checked at 1366 px and 390 px, EN and TR. The copy was deleted.
 - 2026-11-16, 0.4.0 `tests/pii-synthetic.py`: 15 true positives (ID label-right and free text, TR and DE IBAN, Luhn card, TR and +44 phones, two e-mails, TR and EN addresses, label names right and below, two birth dates), 0 missed, 0 false positives, 6 true negatives (two 11-digit numbers failing the checksum, invoice number, amount `1.250.000,00`, a meeting date, a version number). Earlier rounds found: IBAN groups also taken as phones, `Ad res:` read as caption `Ad`, and Windows OCR dropping whole lines of repeated 1s (so the fixtures use `12345678950` and `4242...`).
 - 2026-11-16, 0.4.0 on the 22 images of the first real meeting lesson: 147 regions from layers 1, 2 and faces (with `--names` for both participants), 35 added by layer 3 (video tile names, a meeting participant list OCR garbled, `P_<name>.jpeg` file names, a URL with the user's domain, a Windows user folder in a path, two history rows of e-mails, a postal code whose caption was scrolled off, a surname OCR skipped). False positives seen and fixed on the way: `Personal loan` read as caption `Personal No`, `Postal` as `E-posta`, a next field's caption taken as a value, `First` taken as a given name one letter away from it, a decimal amount taken as a phone, `æ` in OCR noise taken as `@`. Left as harmless: `meet.google.com` in a video window title blurred as an e-mail, an icon under `Email`. The page rebuilt with coverage 2520/2520; checked in a browser at 1366 px.
 - `prepare.py` on a 4 s synthetic video in a folder named with Turkish letters: both lanes ran, wall time equal to the longer lane; a failing transcription command makes it exit 1.
 
 ## Open questions
+- Open idea, decision pending: tutorialize as a "Create lesson" feature inside voice-to-text (open points: model, privacy, product vs personal use); handoff at `C:\Users\firat\apps\voice_to_text\handoff-tutorialize.md`.
 - Signatures and handwriting have no detector.
 - The `pii.py` path off Windows (no OCR) has not been run on macOS or Linux.
 - The fallback that throws when Windows has no OCR language at all is untested (no machine without one).

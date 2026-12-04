@@ -1,6 +1,6 @@
 # tutorialize-fa
 
-A public Claude Code plugin with one skill, `skills/tutorialize-fa`, that turns a recording into a bilingual (EN/TR) illustrated tutorial page.
+A Claude Code plugin with one skill, `skills/tutorialize-fa`, that turns a recording into a bilingual (EN/TR) illustrated tutorial page.
 
 Read [memory.md](../memory.md) before any change AND before answering any question about how something works or should work; the code is only the implementation of what it and `SKILL.md` describe.
 
@@ -9,4 +9,4 @@ Test:
 - `claude plugin validate .` passes.
 - `setup.ps1 -Check` / `setup.sh --check` report every dependency without changing anything.
 
-This repo is public: never commit recordings, frames, OCR output or anything personal.
+Never commit recordings, frames, OCR output or anything personal.
