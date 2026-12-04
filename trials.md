@@ -619,3 +619,6 @@ line, one place; a change rewrites the line it replaces.
 ## 2026-12-03: hiding the panel from recordings (dropped)
 - Tried: `SetWindowDisplayAffinity(panel, WDA_EXCLUDEFROMCAPTURE 0x11)` on the window's thread; `GetWindowDisplayAffinity` read back 0x11 (Windows 10 19045).
 - Result: the panel was not removed from the picture but drawn **black**, both in a GDI screenshot and in a frame taken through `ddagrab` (Desktop Duplication), the meeting recorder's own capture. A black box over the film hides as much as the panel does and draws more attention, so it was taken out the same day.
+
+## 2026-12-04 — Update from the repository, end to end on a scratch install
+* Release `app-v0.1.1` (1.2 MB) published by `tools/dist/release.py`. A scratch install of it (`install.ps1 -NoModels -NoStart -NoRegister`) took 45 s. Its `VERSION` set back to 0.1.0, `updater.check()` found 0.1.1, `install()` downloaded it (the file host followed without the key), the SHA-256 matched, its installer ran over the scratch install; `VERSION` read 0.1.1, `finished()` gave `('0.1.1', True)`, `check()` then None. The key reads `tutorialize-fa` and is refused on `mindcopy`. Not seen: the tray's notification and menu item (a script cannot open the tray menu).

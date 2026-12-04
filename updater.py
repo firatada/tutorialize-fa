@@ -102,7 +102,7 @@ def _sha256(path):
     return h.hexdigest()
 
 
-def install(found, target=INSTALL, start=True):
+def install(found, target=INSTALL, start=True, register=True):
     """Download the release, check its hash, unpack it and start its installer over this install.
     Returns once the installer has started; the installer then closes this tray. A file that does
     not match its hash is deleted and nothing is run."""
@@ -128,7 +128,7 @@ def install(found, target=INSTALL, start=True):
     # failed update never leaves the person without the recorder.
     t = str(target).replace("'", "''")
     script = str(unpacked / "install.ps1").replace("'", "''")
-    no_start = " -NoStart" if not start else ""
+    no_start = (" -NoStart" if not start else "") + (" -NoRegister" if not register else "")  # a test install
     restart = "" if not start else (
         f"if (-not (Get-CimInstance Win32_Process | Where-Object {{ $_.CommandLine -and "
         f"$_.CommandLine.Contains('{t}') -and $_.CommandLine -match 'tray\\.pyw' }})) {{ "
