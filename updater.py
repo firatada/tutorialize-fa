@@ -1,10 +1,11 @@
-"""Updates from the private repository: the tray asks, a person clicks, install.ps1 does the rest.
+"""Updates from the public repository: the tray asks, a person clicks, install.ps1 does the rest.
 
 A release is a GitHub release on REPO whose tag starts with TAG_PREFIX ("app-v0.2.0"). It carries the
 package tools/dist/build.py makes (VoiceToText-<version>.zip), and the zip's SHA-256 in its notes;
-tools/dist/release.py publishes both. The key is read-only and reaches this one repository; the
-installer leaves it at <install>\\update-key.txt. Without a key (this development folder, or IT took
-it out) nothing is ever checked, and the program reaches nothing after installation.
+tools/dist/release.py publishes both. The repository is public, so no key is needed (a key put in a
+package was revoked by GitHub the moment it appeared on GitHub). The installer leaves
+<install>\\update-from.txt naming the repository; without it (this development folder, or IT deleted
+it) nothing is ever checked, and the program reaches nothing after installation.
 
 The update itself is the installer of the new version run over the old one: it closes the tray, the
 recorder and the server, copies the program over (data is never touched), brings the packages to
@@ -24,7 +25,6 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent   # <install>\app
 INSTALL = ROOT.parent                     # <install>
-REPO = "firatada/tutorialize-fa"
 TAG_PREFIX = "app-v"
 API = "https://api.github.com"
 AGENT = "voice-to-text-updater"
@@ -41,40 +41,26 @@ def version_key(v):
     return tuple(int(x) for x in re.findall(r"\d+", v)[:3])
 
 
-def key(target=INSTALL):
+def source(target=INSTALL):
+    """The repository updates come from, or None: then updates are off."""
     try:
-        return (Path(target) / "update-key.txt").read_text(encoding="utf-8").strip() or None
+        return (Path(target) / "update-from.txt").read_text(encoding="utf-8").strip() or None
     except OSError:
         return None
 
 
-class _Manual(urllib.request.HTTPRedirectHandler):
-    def redirect_request(self, *args, **kwargs):
-        return None
-
-
-def _open(url, token, accept="application/vnd.github+json", timeout=30):
-    req = urllib.request.Request(url, headers={
-        "Authorization": f"Bearer {token}", "Accept": accept,
-        "X-GitHub-Api-Version": "2022-11-28", "User-Agent": AGENT})
-    try:
-        return urllib.request.build_opener(_Manual).open(req, timeout=timeout)
-    except urllib.error.HTTPError as e:
-        where = e.headers.get("Location")
-        if e.code in (301, 302, 303, 307, 308) and where:
-            # a release file is served from GitHub's file host, which refuses the key: followed without it
-            return urllib.request.urlopen(urllib.request.Request(where, headers={"User-Agent": AGENT}),
-                                          timeout=timeout)
-        raise
+def _open(url, accept="application/vnd.github+json", timeout=30):
+    return urllib.request.urlopen(urllib.request.Request(url, headers={
+        "Accept": accept, "X-GitHub-Api-Version": "2022-11-28", "User-Agent": AGENT}), timeout=timeout)
 
 
 def check(target=INSTALL):
     """The newest release above the installed version, as {"version", "asset", "name", "sha256"}, or
-    None when there is none, or no key."""
-    token = key(target)
-    if not token:
+    None when there is none, or updates are off."""
+    repo = source(target)
+    if not repo:
         return None
-    with _open(f"{API}/repos/{REPO}/releases?per_page=50", token) as r:
+    with _open(f"{API}/repos/{repo}/releases?per_page=50") as r:
         releases = json.load(r)
     best = None
     for rel in releases:
@@ -85,7 +71,7 @@ def check(target=INSTALL):
         sha = re.search(r"\b[0-9a-f]{64}\b", rel.get("body") or "")
         if not zips or not sha:
             continue
-        found = {"version": tag[len(TAG_PREFIX):], "asset": zips[0]["url"], "name": zips[0]["name"],
+        found = {"version": tag[len(TAG_PREFIX):], "asset": zips[0]["browser_download_url"], "name": zips[0]["name"],
                  "sha256": sha.group(0)}
         if best is None or version_key(found["version"]) > version_key(best["version"]):
             best = found
@@ -110,7 +96,7 @@ def install(found, target=INSTALL, start=True, register=True):
     downloads = target / "downloads"
     downloads.mkdir(parents=True, exist_ok=True)
     part = downloads / (found["name"] + ".part")
-    with _open(found["asset"], key(target), accept="application/octet-stream", timeout=120) as r, \
+    with _open(found["asset"], accept="application/octet-stream", timeout=120) as r, \
             open(part, "wb") as f:
         shutil.copyfileobj(r, f)
     got = _sha256(part)

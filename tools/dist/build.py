@@ -30,14 +30,7 @@ APP_DIRS = ["static", "tools/lesson"]
 SKIP = {"__pycache__", ".pytest_cache", "brand"}  # static/brand: logo drafts, none in use
 
 
-def update_key():
-    """The read-only key updater.py uses, from the project's .env (UPDATE_KEY=...), never from the repo."""
-    env = ROOT / ".env"
-    if env.exists():
-        for line in env.read_text(encoding="utf-8").splitlines():
-            if line.startswith("UPDATE_KEY="):
-                return line.split("=", 1)[1].strip() or None
-    return None
+UPDATE_FROM = "firatada/tutorialize-fa"  # the public repository installed copies look for updates in
 
 README = """# Voice to Text workday recorder: notes for IT
 
@@ -49,11 +42,11 @@ working session is transcribed on this computer. Nothing is sent anywhere, and i
 listens on 127.0.0.1 only (the browser shows it as `tutorialize.localhost`, a name every browser
 sends to this computer).
 
-**Updates.** Every 6 hours the tray asks `api.github.com` whether a newer version is published, with
-a read-only key that reaches only that one repository (`update-key.txt` in the install folder). It
+**Updates.** Every 6 hours the tray asks `api.github.com` whether a newer version is published in
+the public repository named in `update-from.txt` (in the install folder). No key, no account: it
 sends nothing about the computer or its recordings. When there is one, the tray says so and the
 person chooses **Update** in its menu; the new package is checked against its published SHA-256 and
-installed by this same installer. Delete `update-key.txt` and it never looks.
+installed by this same installer. Delete `update-from.txt` and it never looks.
 
 **What leaves the computer, and only when the person does it.** "Pack for Tutorial" on a session
 writes one file: the transcript, and one picture per screen with personal data blurred, its text
@@ -84,7 +77,8 @@ the consultant through a channel you approve.
 **Hosts the installer reaches:** `www.python.org`, `pypi.org`, `files.pythonhosted.org`,
 `huggingface.co` and its file CDN, `github.com` (face model). Every file is checked against a SHA-256
 pinned in this package; a mismatch stops the install. Afterwards only the update check:
-`api.github.com` and `objects.githubusercontent.com`.
+`api.github.com`, `github.com` and `release-assets.githubusercontent.com` /
+`objects.githubusercontent.com`.
 
 **Endpoint protection.** The recorder behaves the way monitoring software does: it installs
 low-level keyboard and mouse hooks (to know that a click or a key happened, never which key), takes
@@ -118,12 +112,8 @@ def main():
     version = (ROOT / "VERSION").read_text(encoding="utf-8").strip()
     name = f"VoiceToText-{version}{'-offline' if offline else ''}.zip"
     target = DIST / name
-    key = update_key()
     with zipfile.ZipFile(target, "w", zipfile.ZIP_DEFLATED) as z:
-        if key:
-            z.writestr("update-key.txt", key)
-        else:
-            print("no UPDATE_KEY in .env: this package will never look for updates")
+        z.writestr("update-from.txt", UPDATE_FROM)
         for f in APP_FILES:
             z.write(ROOT / f, f"app/{f}")
         for d in APP_DIRS:

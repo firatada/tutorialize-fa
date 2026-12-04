@@ -622,3 +622,8 @@ line, one place; a change rewrites the line it replaces.
 
 ## 2026-12-04 — Update from the repository, end to end on a scratch install
 * Release `app-v0.1.1` (1.2 MB) published by `tools/dist/release.py`. A scratch install of it (`install.ps1 -NoModels -NoStart -NoRegister`) took 45 s. Its `VERSION` set back to 0.1.0, `updater.check()` found 0.1.1, `install()` downloaded it (the file host followed without the key), the SHA-256 matched, its installer ran over the scratch install; `VERSION` read 0.1.1, `finished()` gave `('0.1.1', True)`, `check()` then None. The key reads `tutorialize-fa` and is refused on `mindcopy`. Not seen: the tray's notification and menu item (a script cannot open the tray menu).
+
+## 2026-12-04: a read-only key in a secret gist (dropped)
+- Tried: the one-line installer as a secret gist holding the fine-grained read-only key, so only people with the link could install from the then-private repo.
+- Result: GitHub revoked the key within seconds of the gist being created (mail "GitHub Personal Access Token found in gist"); the next API call answered 401. Secret gists are scanned like public ones. The gist was deleted, the key dropped from `.env`, and the owner made the repo public so nothing needs a key.
+- Verified 2026-12-04: a 0.1.2 scratch install from the package (79 s with pywebview) opened its own server and the panel loaded `/panel` from it; before the `..\app` line in `._pth` its tray died on `import updater`.

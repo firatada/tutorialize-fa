@@ -8,7 +8,7 @@ sound of a meeting). Flask + SQLite + vanilla JS on 127.0.0.1:8765. What is true
 [`memory.md`](./memory.md), [`memory/meeting.md`](./memory/meeting.md),
 [`memory/capture.md`](./memory/capture.md), [`memory/tutorials.md`](./memory/tutorials.md). Why:
 `C:\Users\firat\mindmap\voice-to-text.md`, `screen-capture.md`, `desktop-apps.md`. The folder is the
-branch `app` of the private repo `firatada/tutorialize-fa` (memory.md "How to run").
+branch `app` of the public repo `firatada/tutorialize-fa` (memory.md "How to run").
 
 ## Current focus (2026-12-02)
 The meeting recorder moved out of the browser into the tray's own panel (pywebview + WebView2): own

@@ -3,7 +3,7 @@
   python tools/dist/release.py [patch|minor|major] [--notes "what changed"]
 
 1. stops if a tracked file has uncommitted changes: a release is exactly a commit
-2. raises VERSION (patch by default) and builds the package (build.py, with the update key)
+2. raises VERSION (patch by default) and builds the package (build.py)
 3. commits VERSION, tags it app-v<version>, pushes the branch and the tag
 4. creates the GitHub release with the package attached and its SHA-256 in the notes
 
@@ -41,8 +41,8 @@ def main():
     run(sys.executable, str(ROOT / "tools" / "dist" / "build.py"))
     package = ROOT / "dist" / f"VoiceToText-{version}.zip"
     with zipfile.ZipFile(package) as z:
-        if "update-key.txt" not in z.namelist():
-            sys.exit("The package has no update key (.env UPDATE_KEY): installed copies could not update from it.")
+        if "update-from.txt" not in z.namelist():
+            sys.exit("The package has no update-from.txt: installed copies could not update from it.")
     digest = hashlib.sha256(package.read_bytes()).hexdigest()
     run("git", "add", "VERSION")
     run("git", "commit", "-q", "-m", f"Release {version}")

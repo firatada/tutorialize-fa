@@ -95,9 +95,10 @@ Get-ChildItem (Join-Path $here 'app') | ForEach-Object {
   if ($_.Name -ne 'data') { Copy-Item $_.FullName $app -Recurse -Force }   # data is the person's: never overwritten
 }
 Say 'program' $app
-# the read-only key updater.py uses to look for and fetch new versions; none in the package, no looking
-$updKey = Join-Path $here 'update-key.txt'
-if (Test-Path $updKey) { Copy-Item $updKey (Join-Path $Target 'update-key.txt') -Force; Say 'updates' 'looked for every 6 hours, installed when the person chooses Update' }
+# the public repository updater.py looks in for new versions; none in the package, no looking
+Remove-Item (Join-Path $Target 'update-key.txt') -ErrorAction SilentlyContinue   # 0.1.1-0.1.2: a key GitHub revoked
+$updFrom = Join-Path $here 'update-from.txt'
+if (Test-Path $updFrom) { Copy-Item $updFrom (Join-Path $Target 'update-from.txt') -Force; Say 'updates' 'looked for every 6 hours, installed when the person chooses Update' }
 
 # --- 2. Python, signed by the Python Software Foundation ---------------------------------------
 $py = Join-Path $Target 'python'

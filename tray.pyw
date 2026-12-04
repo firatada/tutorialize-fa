@@ -87,7 +87,7 @@ PANEL_TITLE = "Voice to Text Recorder"
 PANEL_CSS_W = 360        # the page's width (panel.css .panel), in CSS px
 PANEL_GAP = 12           # CSS px between the panel and the screen's edge
 UPDATE_FIRST = 60        # seconds after start before the first look for an update
-UPDATE_EVERY = 6 * 3600  # seconds between looks (updater.py; never without its key)
+UPDATE_EVERY = 6 * 3600  # seconds between looks (updater.py; never without <install>\update-from.txt)
 
 DATA.mkdir(exist_ok=True)
 MEETING_DIR.mkdir(exist_ok=True)
