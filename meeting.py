@@ -295,7 +295,7 @@ def default_ids():
     hr = ole.CoCreateInstance(ctypes.byref(guid("BCDE0395-E52F-467C-8E3D-C4579291692E")), None, 0x17,
                               ctypes.byref(guid("A95664D2-9614-4F35-A746-DE8DB63617E6")), ctypes.byref(enum))
     if hr != 0:
-        return None, None
+        return None, None, None
     ids = []
     for flow in (0, 1):  # eRender, eCapture
         dev, got = ctypes.c_void_p(), None
@@ -307,8 +307,21 @@ def default_ids():
                 ole.CoTaskMemFree(text)
             method(dev, 2)(dev)  # Release
         ids.append(got)
+    outs, coll = set(), ctypes.c_void_p()  # every active output: one plugged in or appearing (a Bluetooth
+    if method(enum, 3, ctypes.c_int, ctypes.c_ulong, ctypes.POINTER(ctypes.c_void_p))(  # hands-free one)
+            enum, 0, 1, ctypes.byref(coll)) == 0:  # EnumAudioEndpoints(eRender, DEVICE_STATE_ACTIVE)
+        n = ctypes.c_uint()
+        method(coll, 3, ctypes.POINTER(ctypes.c_uint))(coll, ctypes.byref(n))
+        for i in range(n.value):
+            dev, text = ctypes.c_void_p(), ctypes.c_void_p()
+            if method(coll, 4, ctypes.c_uint, ctypes.POINTER(ctypes.c_void_p))(coll, i, ctypes.byref(dev)) == 0:
+                if method(dev, 5, ctypes.POINTER(ctypes.c_void_p))(dev, ctypes.byref(text)) == 0:
+                    outs.add(ctypes.wstring_at(text.value))
+                    ole.CoTaskMemFree(text)
+                method(dev, 2)(dev)
+        method(coll, 2)(coll)
     method(enum, 2)(enum)
-    return ids[0], ids[1]
+    return ids[0], ids[1], frozenset(outs)
 
 
 def paired_mic():
@@ -500,12 +513,73 @@ class Source:
             bands.append(round(min(1.0, float(loud[lo:hi].max()) / 180), 2))
         self.bands = bands
 
+    def start(self):
+        self.stream.start_stream()
+
     def close(self):
         try:
             self.stream.stop_stream()
             self.stream.close()
         except Exception:
             pass
+
+
+class Outputs:
+    """This computer's sound: every output Windows has, not only the selected one, added together. A
+    meeting app can play to a device of its own choosing (its own speaker setting, or a Bluetooth
+    headset's hands-free device that appears only once a call opens its microphone), and what is not
+    recorded cannot be warned about after the meeting (owner, 2026-12-04). The selected output comes
+    first and names the source; another one is named beside it while it carries sound."""
+
+    meter = Source.meter
+    ALSO_FOR = 10  # seconds another output stays named after its last sound
+
+    def __init__(self, pa):
+        default = pa.get_default_wasapi_loopback()
+        others = [d for d in pa.get_loopback_device_info_generator() if d["index"] != default["index"]]
+        self.parts = [Source(pa, default, "sys")]
+        for d in others:
+            try:
+                self.parts.append(Source(pa, d, "sys"))
+            except Exception as e:  # a device that will not open for loopback is left out, not the rest
+                log(f"output not recorded: {d['name']}: {e}")
+        self.kind, self.name = "sys", self.parts[0].name
+        self.peak, self.bands, self.heard = 0.0, [0.0] * METER_BARS, False
+        self.loud_at = time.monotonic()
+        self.part_loud = [0.0] * len(self.parts)
+
+    def take(self, n):
+        import numpy as np
+        out = np.zeros(n, np.float32)
+        for i, p in enumerate(self.parts):
+            x = p.take(n)
+            if x.size and float(np.max(np.abs(x))) > 0.02:
+                self.part_loud[i] = time.monotonic()
+            out += x
+        return out
+
+    def newest(self):
+        import numpy as np
+        out = np.zeros(METER_FFT, np.float32)
+        for p in self.parts:
+            x = p.newest()
+            if x.size:
+                out[METER_FFT - x.size:] += x
+        return out
+
+    @property
+    def also(self):
+        """The other outputs that carried sound lately: the panel names them beside the selected one."""
+        now = time.monotonic()
+        return [p.name for p, t in zip(self.parts[1:], self.part_loud[1:]) if t and now - t < self.ALSO_FOR]
+
+    def start(self):
+        for p in self.parts:
+            p.start()
+
+    def close(self):
+        for p in self.parts:
+            p.close()
 
 
 class Sound:
@@ -553,13 +627,13 @@ class Sound:
                 log(f"no microphone: {e}")
         if self.want_system:
             try:
-                self.sources["sys"] = Source(self.pa, self.pa.get_default_wasapi_loopback(), "sys")
+                self.sources["sys"] = Outputs(self.pa)
             except Exception as e:
                 log(f"no computer sound: {e}")
         for k, src in self.sources.items():
             if k in old:
                 src.heard, src.loud_at = old[k].heard, old[k].loud_at  # a change of device is not silence
-            src.stream.start_stream()
+            src.start()
 
     def follow(self):
         """Windows' choice is followed while it runs: when the output it plays to (and with it that
@@ -576,7 +650,7 @@ class Sound:
                 now = default_ids()
             except Exception:
                 continue
-            moved = (self.want_system and now[0] != seen[0]) or \
+            moved = (self.want_system and (now[0] != seen[0] or now[2] != seen[2])) or \
                     (self.want_mic and not self.mic_name and now[1] != seen[1])
             seen = now
             if not moved or not self.running:
@@ -624,8 +698,8 @@ class Sound:
 
     def levels(self):
         with self.lock:
-            return {k: {"name": s.name, "peak": round(s.peak, 3), "bands": s.bands, "heard": s.heard,
-                        "quiet": round(time.monotonic() - s.loud_at, 1)}
+            return {k: {"name": s.name, "also": getattr(s, "also", []), "peak": round(s.peak, 3),
+                        "bands": s.bands, "heard": s.heard, "quiet": round(time.monotonic() - s.loud_at, 1)}
                     for k, s in self.sources.items()}
 
     def close(self):

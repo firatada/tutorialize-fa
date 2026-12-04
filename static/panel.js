@@ -170,10 +170,13 @@ function paintRow(row, lv, recording) {
   const elapsed = tray?.meeting?.elapsed || 0;
   const silent = recording && lv && !lv.heard && elapsed > SILENT_AFTER_S;
   row.classList.toggle('silent', !!silent);
-  row.querySelector('.p-source-warn').textContent = silent ? 'nothing heard yet' : '';
-  // the device actually open: Windows' choice can change under an open panel, and the sound follows it
+  // every output is recorded, so this computer's silence is the meeting's own: its sound is off
+  row.querySelector('.p-source-warn').textContent = !silent ? ''
+    : row.dataset.meter === 'sys' ? 'nothing heard yet · is the meeting’s sound muted?' : 'nothing heard yet';
+  // the device actually open: Windows' choice can change under an open panel, and the sound follows it;
+  // another output named beside it while it carries sound too (a meeting app playing to its own device)
   const sub = row.querySelector('.p-source-sub');
-  const now = lv?.name || row.dataset.sub;
+  const now = lv?.name ? [lv.name, ...(lv.also || [])].join(' + ') : row.dataset.sub;
   if (sub.textContent !== now) sub.textContent = now;
   if (lv?.name && lv.name !== row.dataset.sub) refreshDevices();
 }
