@@ -5,7 +5,8 @@ package tools/dist/build.py makes (VoiceToText-<version>.zip), and the zip's SHA
 tools/dist/release.py publishes both. The repository is public, so no key is needed (a key put in a
 package was revoked by GitHub the moment it appeared on GitHub). The installer leaves
 <install>\\update-from.txt naming the repository; without it (this development folder, or IT deleted
-it) nothing is ever checked, and the program reaches nothing after installation.
+it) nothing is ever checked, and the program reaches nothing after installation. The development folder
+only previews (PREVIEW, below).
 
 The update itself is the installer of the new version run over the old one: it closes the tray, the
 recorder and the server, copies the program over (data is never touched), brings the packages to
@@ -41,12 +42,38 @@ def version_key(v):
     return tuple(int(x) for x in re.findall(r"\d+", v)[:3])
 
 
-def source(target=INSTALL):
-    """The repository updates come from, or None: then updates are off."""
+# The development folder is never updated (git brings its code, and release.py raises its VERSION), so
+# it can only preview what an installed copy is shown: with PREVIEW naming the repository (the owner's
+# machine), a release newer than SEEN is announced exactly as to a customer, and choosing Update only
+# moves SEEN on. Both files are under data/, so they never leave this machine.
+PREVIEW = ROOT / "data" / "update-preview.txt"
+SEEN = ROOT / "data" / "update-preview-seen.txt"
+
+
+def installed(target=INSTALL):
+    """Whether target is an installed copy (its own Python beside the app), not a development folder."""
+    return (Path(target) / "python" / "pythonw.exe").is_file()
+
+
+def previewing(target=INSTALL):
+    return Path(target) == INSTALL and not installed(target)
+
+
+def _read(path):
     try:
-        return (Path(target) / "update-from.txt").read_text(encoding="utf-8").strip() or None
+        return path.read_text(encoding="utf-8").strip() or None
     except OSError:
         return None
+
+
+def source(target=INSTALL):
+    """The repository updates come from, or None: then updates are off."""
+    return _read(PREVIEW if previewing(target) else Path(target) / "update-from.txt")
+
+
+def seen(version):
+    """The development folder's preview: the person chose Update on this version."""
+    SEEN.write_text(version, encoding="utf-8")
 
 
 def _open(url, accept="application/vnd.github+json", timeout=30):
@@ -75,7 +102,8 @@ def check(target=INSTALL):
                  "sha256": sha.group(0)}
         if best is None or version_key(found["version"]) > version_key(best["version"]):
             best = found
-    if best and version_key(best["version"]) > version_key(current()):
+    have = (_read(SEEN) or current()) if previewing(target) else current()
+    if best and version_key(best["version"]) > version_key(have):
         return best
     return None
 
@@ -93,7 +121,7 @@ def install(found, target=INSTALL, start=True, register=True):
     Returns once the installer has started; the installer then closes this tray. A file that does
     not match its hash is deleted and nothing is run."""
     target = Path(target)
-    if not (target / "python" / "pythonw.exe").is_file():  # a development folder: its parent is no install
+    if not installed(target):  # a development folder: its parent is no install
         raise RuntimeError("this is not an installed copy, so nothing was changed")
     downloads = target / "downloads"
     downloads.mkdir(parents=True, exist_ok=True)

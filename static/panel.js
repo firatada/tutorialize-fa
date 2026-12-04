@@ -476,9 +476,8 @@ async function startUpdate() {
   const u = tray?.update;
   if (!u || u.state === 'working') return;
   ui.updateWhy = await api().update();  // null: started; else why not, said here where it was pressed
-  if (!ui.updateWhy) tray.update = { ...u, state: 'working', error: null };
   ui.lastState = null;
-  render();
+  poll();  // the tray's own state now: working, or gone (the development folder's preview)
 }
 
 function updateNotice() {
@@ -503,6 +502,25 @@ function paintUpdate() {
   const slot = $('p-update');
   const had = slot.childElementCount > 0;
   const n = updateNotice();
+  if (ui.updateLeaving) return;
+  if (!n && had && ui.shown && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    // it leaves by fading while its height closes, so the tabs slide up into the gap; the window keeps
+    // its height meanwhile (foldHeight, as the settings' fold does) and is sized again after
+    const old = slot.firstElementChild;
+    ui.updateLeaving = true;
+    foldHeight = $('panel').offsetHeight;
+    const h = slot.offsetHeight;
+    slot.style.overflow = 'hidden';
+    slot.animate([{ height: `${h}px`, opacity: 1 }, { height: '0px', opacity: 0, marginBottom: '-.6rem' }],
+      { duration: FOLD_SHUT_MS, easing: FOLD_EASE }).finished.then(() => {
+      old.remove();
+      slot.style.overflow = '';
+      ui.updateLeaving = false;
+      foldHeight = null;
+      fit();
+    });
+    return;
+  }
   slot.replaceChildren(...(n ? [n] : []));
   if (n && !had && ui.updateSeen && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
     n.animate([{ opacity: 0, transform: 'translateY(-4px)' }, { opacity: 1, transform: 'none' }],

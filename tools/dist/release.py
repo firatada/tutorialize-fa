@@ -52,6 +52,19 @@ def main():
     run("gh", "release", "create", f"{PREFIX}{version}", str(package), "--repo", REPO,
         "--title", f"Voice to Text {version}", "--notes", body, "--target", BRANCH, "--latest=false")
     print(f"published {version}: {package.name}  sha256 {digest}")
+    tell_tray()
+
+
+def tell_tray():
+    """This machine's tray looks for the new release now, not in up to 6 hours: the owner previews
+    what customers are shown (updater.PREVIEW)."""
+    import ctypes
+    k = ctypes.windll.kernel32
+    k.OpenEventW.restype = ctypes.c_void_p
+    h = k.OpenEventW(0x0002, False, "Local\\VoiceToText.Tray.CheckUpdates")
+    if h:
+        k.SetEvent(ctypes.c_void_p(h))
+        k.CloseHandle(ctypes.c_void_p(h))
 
 
 if __name__ == "__main__":

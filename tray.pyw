@@ -86,6 +86,7 @@ MEETING_SAVE_WAIT = 600  # seconds a stopped meeting gets to hand its file to th
 PANEL_TITLE = "Voice to Text Recorder"
 PANEL_CSS_W = 360        # the page's width (panel.css .panel), in CSS px
 PANEL_GAP = 12           # CSS px between the panel and the screen's edge
+CHECK_EVENT = "Local\\VoiceToText.Tray.CheckUpdates"  # release.py sets it: look for an update now
 NIN_BALLOONUSERCLICK = 0x0405  # what the icon is told when its notification is clicked
 UPDATE_FIRST = 60       # seconds after start before the first look for an update
 UPDATE_EVERY = 6 * 3600  # seconds between looks (updater.py; never without <install>\update-from.txt)
@@ -758,6 +759,15 @@ def main():
         if rec.state != "idle" or meeting.busy():
             return "Stop the recording first, then update. Nothing recorded is lost."
         found = dict(update)
+        if updater.previewing():  # this development folder already holds that version through git
+            updater.seen(found["version"])
+            update.clear()
+            repaint(icon)
+            icon.update_menu()
+            icon.notify(f"Preview only: this development folder is already version {found['version']}, so "
+                        "nothing was installed. A customer's copy closes now and opens again by itself.",
+                        "Update preview")
+            return None
         CTX["updating"], CTX["update_error"] = "working", None
 
         def go():
@@ -778,7 +788,7 @@ def main():
         why = begin_update()
         if why:
             icon.notify(why, "Update waits for the recording")
-        else:
+        elif CTX.get("updating"):  # not after a preview, which has said its own
             icon.notify(f"Installing version {update.get('version')}. Voice to Text closes and opens again "
                         "by itself in about a minute. Your recordings stay as they are.", "Updating Voice to Text")
 
@@ -853,7 +863,8 @@ def main():
             icon.notify(f"Voice to Text is now version {wanted}." if ok else
                         f"The update to version {wanted} did not finish; this is still version "
                         f"{updater.current()}. Details: downloads\\update.log", "Updated" if ok else "Update not installed")
-        time.sleep(UPDATE_FIRST)
+        check = W.HANDLE(kernel32.CreateEventW(None, False, False, CHECK_EVENT))  # auto-reset
+        kernel32.WaitForSingleObject(check, UPDATE_FIRST * 1000)
         told = None
         while True:
             try:
@@ -871,7 +882,7 @@ def main():
                 log(f"update {told} available")
                 icon.notify(f"Version {told} is ready. Click here, or the Voice to Text icon, to update.",
                             "Update available")
-            time.sleep(UPDATE_EVERY)
+            kernel32.WaitForSingleObject(check, UPDATE_EVERY * 1000)  # or at once, when release.py publishes
 
     def wait_show():
         ev = kernel32.CreateEventW(None, False, False, SHOW_EVENT)  # auto-reset: one show per set
