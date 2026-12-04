@@ -17,4 +17,4 @@ Local audio-to-transcript tool: drop audio in the browser or record a meeting fr
 - `C:\Users\firat\mindmap\jarvis.md` — local speech-to-text reasoning (why local, model choice for Turkish).
 - `C:\Users\firat\mindmap\windows-env.md` — Python install location and Windows traps on this machine.
 
-Run: the `Voice to Text` desktop shortcut (starts the server in the background if needed, then opens the browser).
+Run: the `tutorialize-fa` desktop shortcut (starts the server in the background if needed, then opens the browser).

@@ -79,7 +79,7 @@ the consultant through a channel you approve.
 | Speech models | `%USERPROFILE%\\.cache\\huggingface\\hub` |
 | Face model for the blur | `%LOCALAPPDATA%\\tutorialize-fa` |
 | Start at sign-in | `HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run`, value `VoiceToTextRecorder` |
-| Start menu | `Voice to Text` |
+| Desktop and Start menu shortcut | `tutorialize-fa` |
 
 **Hosts the installer reaches:** `www.python.org`, `pypi.org`, `files.pythonhosted.org`,
 `huggingface.co` and its file CDN, `github.com` (face model). Every file is checked against a SHA-256
@@ -131,6 +131,8 @@ def main():
         for f in ("install.ps1", "uninstall.ps1"):
             z.write(HERE / f, f)
         z.write(ROOT / "requirements-client.txt", "requirements-client.txt")
+        for w in sorted((HERE / "wheels").glob("*.whl")):  # PyPI has these only as source (lock.py)
+            z.write(w, f"wheels/{w.name}")
         z.writestr("install.cmd", '@powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0install.ps1" %*\r\n')
         if offline:
             stage = DIST / "offline-stage"
@@ -138,6 +140,7 @@ def main():
             (stage / "wheels").mkdir(parents=True)
             subprocess.run([sys.executable, "-m", "pip", "download", "--quiet", "--require-hashes",
                             "--only-binary=:all:", "--python-version", "3.13", "--platform", "win_amd64",
+                            "--find-links", str(HERE / "wheels"),
                             "-r", str(ROOT / "requirements-client.txt"), "-d", str(stage / "wheels")], check=True)
             add_tree(z, stage / "wheels", "offline/wheels")
             # Python, pip and the face model, at the very files and hashes install.ps1 pins

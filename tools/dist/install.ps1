@@ -13,8 +13,8 @@ Every file it fetches is checked against the SHA-256 pinned in this package (thi
 requirements-client.txt); a file that does not match stops the install before it is used.
 What it writes: <Target>\app (the program), <Target>\python (Python from python.org, signed by the
 Python Software Foundation), the speech models under %USERPROFILE%\.cache\huggingface, the face
-model under %LOCALAPPDATA%\tutorialize-fa, one value under HKCU\...\Run (start at sign-in) and one
-Start menu shortcut. Recordings stay in <Target>\app\data and never leave the machine on their own.
+model under %LOCALAPPDATA%\tutorialize-fa, one value under HKCU\...\Run (start at sign-in) and a
+tutorialize-fa shortcut on the desktop and in the Start menu. Recordings stay in <Target>\app\data and never leave the machine on their own.
 #>
 param([string]$Offline = '', [string]$Mirror = '', [switch]$NoModels, [switch]$NoStart, [switch]$NoRegister,
       [string]$Target = (Join-Path $env:LOCALAPPDATA 'VoiceToText'))
@@ -112,6 +112,10 @@ if ($have -ne $PY_VER) {
   $pth = Get-ChildItem $py -Filter 'python*._pth' | Select-Object -First 1
   (Get-Content $pth.FullName) -replace '^#\s*import site', 'import site' | Set-Content $pth.FullName -Encoding ascii
 }
+# Nor does it put a script's own folder on the path: without this line tray.pyw cannot import
+# updater.py, nor app.py writers.py. Checked on every run, so an update mends an older install too.
+$pth = Get-ChildItem $py -Filter 'python*._pth' | Select-Object -First 1
+if (-not ((Get-Content $pth.FullName) -contains '..\app')) { Add-Content $pth.FullName '..\app' -Encoding ascii }
 $sig = (Get-AuthenticodeSignature $pyexe).Status
 Say 'python' "$PY_VER ($sig signature)"
 
@@ -124,6 +128,9 @@ if ($LASTEXITCODE) { throw 'pip could not be installed' }
 $req = Join-Path $here 'requirements-client.txt'
 $pipArgs = @('-m', 'pip', 'install', '--quiet', '--no-warn-script-location', '--require-hashes',
              '--only-binary=:all:', '-r', $req)
+# the few wheels PyPI has only as source come in this package, pinned like the rest
+$ownWheels = Join-Path $here 'wheels'
+if (Test-Path $ownWheels) { $pipArgs += @('--find-links', $ownWheels) }
 if ($Offline) { $pipArgs += @('--no-index', '--find-links', (Join-Path $Offline 'wheels')) }
 elseif ($Mirror) { $pipArgs += @('--no-index', '--find-links', "$($Mirror.TrimEnd('/'))/wheels/") }
 else {
@@ -172,14 +179,18 @@ $pyw = Join-Path $py 'pythonw.exe'
 $tray = Join-Path $app 'tray.pyw'
 if (-not $NoRegister) {
 Set-ItemProperty -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run' -Name 'VoiceToTextRecorder' -Value "`"$pyw`" `"$tray`""
-$lnk = Join-Path ([Environment]::GetFolderPath('Programs')) 'Voice to Text.lnk'
-$sh = (New-Object -ComObject WScript.Shell).CreateShortcut($lnk)
-$sh.TargetPath = $pyw
-$sh.Arguments = "`"$(Join-Path $app 'launcher.pyw')`""
-$sh.WorkingDirectory = $app
-$sh.IconLocation = (Join-Path $app 'static\icon.ico')
-$sh.Save()
-Say 'startup' 'starts at sign-in; Start menu: Voice to Text'
+# the app's own shortcut, on the desktop and in the Start menu; the old name's are taken away
+foreach ($folder in 'Programs', 'Desktop') {
+  $dir = [Environment]::GetFolderPath($folder)
+  Remove-Item (Join-Path $dir 'Voice to Text.lnk') -ErrorAction SilentlyContinue
+  $sh = (New-Object -ComObject WScript.Shell).CreateShortcut((Join-Path $dir 'tutorialize-fa.lnk'))
+  $sh.TargetPath = $pyw
+  $sh.Arguments = "`"$(Join-Path $app 'launcher.pyw')`""
+  $sh.WorkingDirectory = $app
+  $sh.IconLocation = (Join-Path $app 'static\icon.ico')
+  $sh.Save()
+}
+Say 'startup' 'starts at sign-in; desktop and Start menu: tutorialize-fa'
 }
 if (-not $NoStart) {
   Start-Process -FilePath $pyw -ArgumentList "`"$tray`"" -WorkingDirectory $app

@@ -14,10 +14,14 @@ import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
+# Wheels built here for the few packages PyPI has only as source (proxy_tools, which pywebview needs):
+# shipped inside the package (build.py), pinned like every other file.
+WHEELS = Path(__file__).resolve().parent / "wheels"
 # What the client runs: the recorder, the tray, the server and transcription, the packing step
 # (OCR runs through Windows itself; the face blur needs OpenCV). No speaker model, no Codex, no
 # ffmpeg: a client never writes a lesson and never cuts a video.
-TOP = ["faster-whisper", "flask", "pystray", "PyAudioWPatch", "pillow", "numpy", "opencv-python-headless"]
+TOP = ["faster-whisper", "flask", "pystray", "PyAudioWPatch", "pillow", "numpy", "opencv-python-headless",
+       "pywebview"]  # the recorder panel: without it a client has the tray menu and no meeting recorder
 
 
 def installed(name):
@@ -34,6 +38,7 @@ def main():
         subprocess.run([sys.executable, "-m", "pip", "install", "--dry-run", "--ignore-installed",
                         "--only-binary=:all:", "--python-version", "3.13", "--platform", "win_amd64",
                         "--target", str(tmp / "none"), "--report", str(tmp / "r.json"),
+                        "--find-links", str(WHEELS),
                         "-r", str(tmp / "req.in"), "-c", str(tmp / "c.txt"), "--quiet"], check=True)
         report = json.loads((tmp / "r.json").read_text(encoding="utf-8"))
     lines = ["# The client install: every package at the version tested on the build machine, each with the",

@@ -10,7 +10,7 @@ Parent: [`CLAUDE.md`](./CLAUDE.md) — operational reference for Voice to Text, 
 - Layout: a left sidebar (`Add a New Recording`) holds the intake card; recordings fill the rest. Each card's header (title, meta, player, speaker chips, search) is `position: sticky` under the top bar.
 
 ## How to run
-- Desktop shortcut `Voice to Text.lnk` (OneDrive Desktop) → `pythonw.exe launcher.pyw`: checks `GET /api/health` (`app == "voice-to-text"`), starts `pythonw <full path>\app.py` detached if needed (waits up to 30 s, else a MessageBox pointing at `data/server.log`), then opens `http://127.0.0.1:8765`.
+- Desktop shortcut `tutorialize-fa.lnk` (OneDrive Desktop; the same name a client install gives it) → `pythonw.exe launcher.pyw`: checks `GET /api/health` (`app == "voice-to-text"`), starts `pythonw <full path>\app.py` detached if needed (waits up to 30 s, else a MessageBox pointing at `data/server.log`), then opens `http://127.0.0.1:8765`.
 - The server keeps running after the browser closes; it is not a service. It starts at sign-in only through the tray (`HKCU\...\Run\VoiceToTextRecorder`, registered on this machine), which starts it if it is down.
 - Restart after a backend change: find the owner by port, `(Get-NetTCPConnection -LocalPort 8765 -State Listen).OwningProcess`, kill every id, check the port is free, start one (shortcut or `pythonw app.py` from the project folder), then count the processes (`Get-CimInstance Win32_Process -Filter "Name='pythonw.exe'"`, CommandLine matching `app\.py`). Static files need only a browser reload.
 - Before restarting for a test, check no job is running (`GET /api/recordings`, any `processing`); never launch the server from a background task you may stop (stopping kills its process tree).

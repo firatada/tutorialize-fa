@@ -3,7 +3,7 @@ Removes the Voice to Text workday recorder for the signed-in user.
 
   powershell -NoProfile -ExecutionPolicy Bypass -File uninstall.ps1 [-Target <folder>]
 
-Stops the recorder, removes the start-at-sign-in value, the Start menu entry, the program and its
+Stops the recorder, removes the start-at-sign-in value, the desktop and Start menu shortcuts, the program and its
 Python. The recordings, transcripts and tutorials in <Target>\app\data are left where they are:
 they are the person's own, and deleting them is a separate decision (delete that folder by hand).
 #>
@@ -29,7 +29,11 @@ for ($i = 0; $i -lt 30; $i++) {
 }
 Stop-Ours '.'
 Remove-ItemProperty -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run' -Name 'VoiceToTextRecorder' -ErrorAction SilentlyContinue
-Remove-Item (Join-Path ([Environment]::GetFolderPath('Programs')) 'Voice to Text.lnk') -ErrorAction SilentlyContinue
+foreach ($folder in 'Programs', 'Desktop') {
+  foreach ($n in 'tutorialize-fa.lnk', 'Voice to Text.lnk') {
+    Remove-Item (Join-Path ([Environment]::GetFolderPath($folder)) $n) -ErrorAction SilentlyContinue
+  }
+}
 foreach ($d in 'python', 'downloads') { Remove-Item (Join-Path $Target $d) -Recurse -Force -ErrorAction SilentlyContinue }
 $app = Join-Path $Target 'app'
 if (Test-Path $app) { Get-ChildItem $app | Where-Object { $_.Name -ne 'data' } | Remove-Item -Recurse -Force }
