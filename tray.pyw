@@ -131,15 +131,27 @@ def server_running():
         return False
 
 
+_starting = threading.Lock()  # setup and the panel both ask at once: one server, not two
+
+
 def ensure_server(wait=0):
-    if not server_running():
-        # Below normal: the sessions are transcribed while the person goes on working, and their
-        # own programs come first. The transcript is ready by evening either way.
-        subprocess.Popen([python(), str(ROOT / "app.py")], cwd=ROOT, env=clean_env(), close_fds=True,
-                         stdin=subprocess.DEVNULL,
-                         creationflags=subprocess.DETACHED_PROCESS | subprocess.CREATE_NEW_PROCESS_GROUP
-                         | subprocess.BELOW_NORMAL_PRIORITY_CLASS)
-        log("server started")
+    with _starting:
+        if not server_running():
+            # Below normal: the sessions are transcribed while the person goes on working, and their
+            # own programs come first. The transcript is ready by evening either way. Its output goes
+            # to server.log from the first line, so a server that dies while starting says why.
+            with open(DATA / "server.log", "ab") as out:
+                subprocess.Popen([python(), str(ROOT / "app.py")], cwd=ROOT,
+                                 env={**clean_env(), "PYTHONIOENCODING": "utf-8", "PYTHONUNBUFFERED": "1"},
+                                 close_fds=True,
+                                 stdin=subprocess.DEVNULL, stdout=out, stderr=out,
+                                 creationflags=subprocess.DETACHED_PROCESS | subprocess.CREATE_NEW_PROCESS_GROUP
+                                 | subprocess.BELOW_NORMAL_PRIORITY_CLASS)
+            log("server started")
+            for _ in range(10):  # the next caller finds it listening instead of starting another
+                if server_running():
+                    break
+                time.sleep(0.5)
     for _ in range(int(wait * 2)):
         if server_running():
             return True
@@ -836,6 +848,9 @@ def main():
 
     def wait_quit():
         ev = kernel32.CreateEventW(None, True, False, QUIT_EVENT)
+        # A quit set before this tray existed was meant for the one before it: the installer keeps
+        # the event open and set while it starts this one, which would otherwise quit at once.
+        kernel32.ResetEvent(W.HANDLE(ev))
         if kernel32.WaitForSingleObject(W.HANDLE(ev), 0xFFFFFFFF) == 0:
             log("asked to quit")
             quit_(icon, None)
