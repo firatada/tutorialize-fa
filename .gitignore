@@ -1,0 +1,10 @@
+# private recordings, transcripts and logs
+data/
+__pycache__/
+screenshots/
+/dist/
+
+# secrets and local tooling
+.env
+.claude/settings.local.json
+.playwright-mcp/

@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Voice to Text</title>
+  <link rel="icon" href="/static/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/fonts.css">
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="shell topbar-inner">
+      <div class="brand">
+        <img src="/static/icon.svg" alt="" width="28" height="28">
+        <span>Voice to Text</span>
+      </div>
+      <div class="topbar-right">
+        <button type="button" class="btn folder-chip" id="writer-chip" aria-haspopup="dialog" aria-expanded="false" style="visibility: hidden">
+          <svg class="folder-chip-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 11h11M4 16h14M4 21h8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+          <span class="folder-chip-label"></span>
+          <span class="folder-name"></span>
+        </button>
+        <button type="button" class="btn folder-chip" id="save-folder" aria-haspopup="dialog" aria-expanded="false">
+          <svg class="folder-chip-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7.5A1.5 1.5 0 0 1 4.5 6h4l2 2h7A1.5 1.5 0 0 1 19 9.5v8A1.5 1.5 0 0 1 17.5 19h-13A1.5 1.5 0 0 1 3 17.5z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>
+          <span class="folder-chip-label">saves to</span>
+          <span class="folder-name">Downloads</span>
+        </button>
+        <button type="button" class="btn search-trigger" id="search-trigger" aria-haspopup="dialog"
+                title="Search every transcript" aria-label="Search every transcript">
+          <svg class="search-trigger-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="m16 16 4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+          <span>search all transcripts</span>
+          <kbd class="kbd">Ctrl K</kbd>
+        </button>
+        <div class="summary" id="summary"></div>
+      </div>
+    </div>
+  </header>
+
+  <div class="shell layout">
+    <aside class="sidebar" aria-label="Add a New Recording">
+      <div class="card upload">
+        <h2 class="panel-heading">Add a New Recording</h2>
+        <div class="seg intake-tabs" id="intake-tabs" role="group" aria-label="Where the audio comes from">
+          <button type="button" class="seg-btn" id="tab-record" aria-pressed="true"
+                  title="Record a meeting with the recorder beside the clock.">Record Now</button>
+          <button type="button" class="seg-btn" id="tab-upload" aria-pressed="false"
+                  title="Transcribe an audio or video file you already have.">Upload a File</button>
+        </div>
+        <div class="dropzone" id="dropzone" role="button" tabindex="0" aria-describedby="dz-hint" hidden>
+          <svg class="dz-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m0 0-4.5 4.5M12 4l4.5 4.5M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <div class="dz-title" id="dz-title">Drop Audio Files Here or <span class="link">Browse</span></div>
+          <div class="dz-hint" id="dz-hint">m4a, mp3, wav, mp4, ogg, webm and more. Everything stays on this computer.</div>
+          <input type="file" id="file-input" multiple accept="audio/*,video/*" hidden>
+        </div>
+        <div class="record" id="record"></div>
+        <div class="intake" id="intake" hidden></div>
+      </div>
+    </aside>
+
+    <main class="content">
+      <section id="list" class="list" aria-label="Recordings" aria-live="polite"></section>
+    </main>
+  </div>
+
+  <div id="toast" class="toast" role="status" hidden></div>
+  <script src="/static/app.js"></script>
+</body>
+</html>

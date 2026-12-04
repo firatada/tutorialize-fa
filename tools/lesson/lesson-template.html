@@ -1,0 +1,1335 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{TITLE_EN}}</title>
+<style>
+:root{--bg:#f6f4ef;--card:#fff;--ink:#1d1d1f;--muted:#6b6b6b;--line:#e2ded5;--accent:#c9a227;--accent-ink:#4a3b00;--chip:#f1ead2;--extra:#5b7fa6;--extra-ink:#fff;--mine:#eaf1f8;--bad:#c0392b;--bad-bg:#fdecea}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#17171a;--card:#222226;--ink:#ececec;--muted:#a3a3a3;--line:#34343a;--accent:#e2bd3f;--accent-ink:#1d1700;--chip:#3a3420;--extra:#7ea3cc;--extra-ink:#10161d;--mine:#1e2833;--bad:#ff8a7a;--bad-bg:#3a1f1b}}
+:root[data-theme="dark"]{--bg:#17171a;--card:#222226;--ink:#ececec;--muted:#a3a3a3;--line:#34343a;--accent:#e2bd3f;--accent-ink:#1d1700;--chip:#3a3420;--extra:#7ea3cc;--extra-ink:#10161d;--mine:#1e2833;--bad:#ff8a7a;--bad-bg:#3a1f1b}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Segoe UI",system-ui,sans-serif}
+body[data-ui="en"] [data-l="tr"],body[data-ui="tr"] [data-l="en"]{display:none}
+header{padding:28px 32px 8px;display:flex;gap:16px;align-items:flex-start}
+header .h{flex:1}
+/* The name, and beside it quietly what the recording was: the day, the hour, how long it ran and
+   who was in it. It sits behind the name in weight and colour, never beside it in loudness. */
+.hrow{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
+.meta{color:var(--muted);font-size:12.5px;font-weight:400;line-height:1.4}
+h1{margin:0 0 4px;font-size:28px}
+.sub{color:var(--muted);font-size:14px}
+.sub a{color:inherit}
+.lang{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;flex:none}
+.lang button{height:36px;padding:0 14px;border:0;background:var(--card);color:var(--muted);cursor:pointer;font:inherit;transition:background .15s,color .15s}
+.lang button.on{background:var(--accent);color:var(--accent-ink)}
+.bar{display:flex;align-items:center;gap:12px;padding:12px 32px}
+.dots{display:flex;gap:6px;flex-wrap:wrap}
+.dot{width:28px;height:28px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--muted);font-size:12px;cursor:pointer;transition:background .15s,color .15s}
+.dot.on{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.dot.x{border-style:dashed}
+.dot.x.on{background:var(--extra);color:var(--extra-ink);border-color:var(--extra)}
+.nav{margin-left:auto;display:flex;gap:8px}
+.nav button{height:36px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;font:inherit}
+.nav button:hover{border-color:var(--accent)}
+.track{display:flex;align-items:flex-start;overflow-x:auto;scroll-snap-type:x mandatory;padding:12px 32px 32px;scroll-behavior:smooth;scroll-padding-left:32px}
+.step{flex:0 0 min(282px,84vw);scroll-snap-align:start;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:7px}
+.track .step{font-size:12.5px;line-height:1.45}
+.track .step h2{font-size:15px;line-height:1.25}
+.track .step .body{font-size:12.5px}
+.track .step .num{font-size:11px}
+.track .step .num b{width:22px;height:22px;font-size:11px}
+.track .step .tag,.track .step .kind{font-size:10px;padding:0 5px}
+.track .step .t,.track .step .fromstep ul,.track .step .more{font-size:12px}
+.track .step .more summary{min-height:24px}
+.track .step .playat{height:22px;padding:0 8px;font-size:11px}
+.track figure img{height:104px;object-fit:contain;object-position:center;background:var(--chip)}
+/* At phone width one card fills the screen and is read there, so the type goes back up. */
+@media (max-width:600px){
+  .track .step{font-size:15px}
+  .track .step h2{font-size:19px}
+  .track .step .body{font-size:15px}
+  .track .step .t,.track .step .fromstep ul,.track .step .more{font-size:14px}
+  .track figure img{height:auto}
+}
+.step.extra{border-color:var(--extra)}
+.arrow{flex:0 0 40px;align-self:center;display:flex;align-items:center;justify-content:center;color:var(--accent);font-size:26px}
+.num{display:inline-flex;align-items:center;flex-wrap:wrap;gap:4px 8px;font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.num b{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--accent);color:var(--accent-ink);font-size:13px}
+.extra .num b{background:var(--extra);color:var(--extra-ink)}
+/* The reader's mark that this step has been carried out, in the card's own corner, away from the
+   words the recording left: it is the only thing on a card that is about the world. Muted until it
+   is true, because an unmarked step is not a failing. The note they wrote sits right under it. */
+.marks{margin-left:auto;display:inline-flex;align-items:center;gap:12px}
+.appl{display:inline-flex;align-items:center;gap:6px;cursor:pointer;
+  color:var(--muted);white-space:nowrap}
+.appl .tick{width:15px;height:15px;margin:0;accent-color:var(--accent);cursor:pointer}
+.appl.skip .tick{accent-color:var(--muted)}   /* passing a step over is not an achievement */
+.appl.done{color:var(--ink)}
+h2{margin:0;font-size:20px;line-height:1.3}
+.step p{margin:0}
+.step ul,.step ol{margin:0;padding-left:20px}
+.step li{margin:3px 0}
+.body > p + p,.body > p + ul,.body > ul + p{margin-top:8px}
+/* The I-beam means "this is text to select". On something a click acts on it says the opposite of
+   what is true, so no control ever wears it: every <details> head is a control, and in the track the
+   whole card is one target, so even its prose carries the card's own cursor. Only a field being
+   edited keeps the I-beam, because there the writing is what the pointer is for. */
+summary{cursor:pointer}
+figure{margin:0}
+figure img{width:100%;border-radius:8px;border:1px solid var(--line);cursor:zoom-in;display:block}
+.track .step{cursor:zoom-in}
+.track .step :where(a,button,summary,input,.tick,label){cursor:pointer}
+.track .step [data-edit]{cursor:zoom-in}   /* one click opens the card; it is not a box to type in */
+.t{font-size:13px;color:var(--muted)}
+.t a{color:var(--muted)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:13px}
+.chips span{background:var(--chip);border-radius:6px;padding:2px 8px}
+.chips i{color:var(--accent);font-style:normal}
+.code{position:relative;background:var(--chip);border-radius:8px;padding:10px 70px 10px 12px;font:13px/1.5 Consolas,monospace;white-space:pre-wrap}
+.code button{position:absolute;top:6px;right:6px;height:26px;padding:0 10px;border-radius:6px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;font:12px "Segoe UI",sans-serif}
+.key{border-left:3px solid var(--accent);padding-left:10px}
+.view{font-size:12px;font-weight:600;color:var(--extra);text-transform:uppercase;letter-spacing:.04em}
+.tag{display:inline-block;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;border-radius:4px;padding:0 6px;margin-right:4px;border:1px solid currentColor}
+.tag.decision{color:#2e7d4f}
+.tag.open{color:#b26a00}
+.tag.refuted,.tag.superseded{color:#b03a5b}
+/* The strike-through says a point was knocked down; the control says by what. A struck line with no
+   reason reads as our mistake, so the reason is one click away and never only in a tooltip. */
+.tag[data-on],s.on{cursor:pointer}
+.tag[data-on]::after{content:" ?";font-weight:700}
+.tag[data-on][aria-expanded="true"]::after{content:" \00d7"}
+.why{display:block;margin:6px 0 0;padding:8px 10px;border-left:3px solid #b03a5b;background:var(--chip);
+     border-radius:0 8px 8px 0;font-size:14px}
+.why[hidden]{display:none}
+.why .at{color:var(--muted)}
+.why b{display:block;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:#b03a5b}
+table{border-collapse:collapse;font-size:13px;width:100%}
+td,th{border-bottom:1px solid var(--line);padding:4px 6px;text-align:left;vertical-align:top}
+.more{border-top:1px solid var(--line);padding-top:8px;font-size:14px}
+.more summary{cursor:pointer;color:var(--accent);font-weight:600;list-style:none;display:flex;align-items:center;gap:6px;min-height:28px}
+.more summary::-webkit-details-marker{display:none}
+.more summary::before{content:"▸";transition:transform .15s}
+.more[open] summary::before{transform:rotate(90deg)}
+.more ul{margin-top:6px}
+.more a,.more .at{color:var(--muted)}
+/* Hearing the moment is one press away from the lines that quote it: the button sits on the
+   heading of the excerpts it plays, and the recording opens under that heading, not elsewhere. */
+.playat{margin-left:8px;height:26px;padding:0 10px;border-radius:999px;border:1px solid var(--line);
+  background:var(--card);color:var(--accent-ink);cursor:pointer;font:600 12px "Segoe UI",sans-serif}
+.playat:hover{border-color:var(--accent)}
+.exp{margin:8px 0 2px;width:100%}
+.playsay{margin:4px 0 0;font-size:12px;color:var(--bad)}
+.playsay.wait{color:var(--muted)}
+/* One step, as text a model can read: its words, its numbers, and the path to its picture. */
+.copystep{align-self:flex-start;height:26px;padding:0 10px;border-radius:8px;border:1px solid var(--line);
+  background:var(--card);color:var(--muted);cursor:pointer;font:600 12px "Segoe UI",sans-serif}
+.copystep:hover{border-color:var(--accent);color:var(--accent-ink)}
+.copybox{width:100%;margin-top:6px;font:12px/1.45 Consolas,monospace;border:1px solid var(--accent);
+  border-radius:8px;padding:6px;background:var(--card);color:var(--ink)}
+.track .step .copystep{height:22px;font-size:11px;padding:0 8px}
+/* The two boxes are the button's setting, not marks on the card, so they stand inside its frame,
+   small and muted, where the card's own ticks (carried out, passed over) could never be mistaken
+   for them. What they switch is named above them, because a bare noun beside a tick says nothing
+   about which way it points. */
+.copykit{align-self:flex-start;display:flex;flex-wrap:wrap;align-items:center;gap:7px 12px;
+  padding:7px 9px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+.copykit .inc{flex-basis:100%;font-size:11px;color:var(--muted)}
+.copyopt{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;color:var(--muted);
+  cursor:pointer;white-space:nowrap}
+.copyopt .copyflag{width:13px;height:13px;margin:0;accent-color:var(--muted);cursor:pointer}
+.copyopt.on{color:var(--ink)}
+.copyopt.on .copyflag{accent-color:var(--accent)}
+.copykit .copystep{margin-left:auto}
+video.exp{max-height:46vh;background:#000;border-radius:8px;display:block}
+.at.now{background:var(--accent);color:var(--accent-ink);border-radius:4px;padding:0 4px;
+  scroll-margin:40vh}
+.source-excerpts .at{cursor:pointer}
+/* A quoted line is a place in the recording: the whole line is the target, not the time on it.
+   The negative margin gives the mark its room back, so nothing moves when a line lights up. */
+.ln{display:inline;border-radius:4px;padding:1px 3px;margin:0 -3px;cursor:pointer;
+  -webkit-box-decoration-break:clone;box-decoration-break:clone}
+.ln:hover{background:var(--chip)}
+/* The line being spoken, whole and with its time inside the same mark. */
+.ln.now{background:var(--bad-bg);color:var(--bad)}
+.ln.now .at.now{background:none;color:inherit;padding:0}
+.gloss,.full,.acts{padding:0 32px 32px}
+.acts h3{margin:0 0 10px;font-size:16px;font-weight:600}
+.aw{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}
+.acts .a{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.acts .an{font-weight:600;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.acts .away{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--extra);border:1px solid currentColor;border-radius:4px;padding:0 6px}
+.acts ul{margin:6px 0 0;padding-left:18px;font-size:14px}
+.acts li{margin:4px 0}
+.acts .due{color:var(--accent-ink);background:var(--chip);border-radius:6px;padding:1px 6px;font-size:13px}
+.acts .at-w,.acts a{color:var(--muted);font-size:13px}
+.acts > .t{margin:-4px 0 10px;max-width:70ch}
+/* A tick is the control and the words beside it are its label, so the pointer, a tap and the
+   keyboard all reach it. Something finished stays readable: it is marked, not hidden. */
+.todo{display:flex;gap:8px;align-items:flex-start;margin:4px 0}
+.todo .tick{flex:none;width:17px;height:17px;margin:2px 0 0;accent-color:var(--accent);cursor:pointer}
+.todo .td{flex:1;min-width:0}
+.todo.done .td{color:var(--muted);text-decoration:line-through}
+.todo.done .td .at-w,.todo.done .td .due,.todo.done .td .kind{text-decoration:none}
+/* a tespit is a sentence, not a task line: it needs the width to be read in one go */
+.obs .aw{grid-template-columns:repeat(auto-fill,minmax(420px,1fr))}
+/* What the step left behind, under the step that left it. The same items are printed in full
+   after the track; a tick in either place is the same tick. */
+.fromstep{border-top:1px solid var(--line);padding-top:8px}
+.fromstep h4{margin:0 0 4px;font-size:12px;font-weight:600;text-transform:uppercase;
+  letter-spacing:.06em;color:var(--muted)}
+.fromstep ul{margin:0;padding:0;list-style:none;font-size:13px}
+.fromstep .at-w{color:var(--muted)}
+/* The quoted lines belong under the picture, not at the end of a long Details. */
+.talk{margin-top:-2px}
+.talk > details > summary{min-height:28px}
+.kind.act{color:var(--accent-ink)}
+.fromstep .kind,.obs .kind{display:inline-block;font-size:11px;font-weight:600;text-transform:uppercase;
+  letter-spacing:.04em;border:1px solid currentColor;border-radius:4px;padding:0 6px;margin-right:4px}
+.kind.risk{color:#b03a5b}
+.kind.gap{color:#b26a00}
+.kind.suggestion{color:#2e7d4f}
+.kind.method{color:var(--extra)}
+.gloss h3,.full summary{margin:0 0 10px;font-size:16px;font-weight:600}
+.gloss dl{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px;margin:0}
+.gloss .g{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.gloss dt{font-weight:600}
+.gloss dd{margin:2px 0 0;color:var(--muted);font-size:14px}
+.full details{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.full summary{cursor:pointer;margin:0}
+.full .cov{color:var(--muted);font-size:13px;margin-top:6px}
+.tl{display:flex;gap:10px;font-size:14px;padding:2px 0}
+.tl > :first-child{flex:none;width:44px;color:var(--muted);font-variant-numeric:tabular-nums}
+.tl .sp{font-weight:600}
+.tl mark{background:#ffe08a;color:inherit;border-radius:2px}
+.tl[hidden]{display:none}
+/* Searching and naming sit above the lines they act on, so what they change is in view. */
+.tbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:8px 0 10px}
+.tbar input[type=search]{height:32px;min-width:220px;flex:1 1 220px;border:1px solid var(--line);
+  border-radius:8px;padding:0 10px;font:14px "Segoe UI",sans-serif;background:var(--card);color:var(--ink)}
+.tbar .hits{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+.spk{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:13px;width:100%}
+.spk > span{color:var(--muted)}
+.spk button{height:32px;border:1px solid var(--line);background:var(--chip);color:var(--ink);
+  border-radius:8px;padding:0 10px;cursor:pointer;font:600 13px "Segoe UI",sans-serif}
+.spk button:hover{border-color:var(--accent)}
+.spk input{height:32px;border:1px solid var(--accent);border-radius:8px;padding:0 10px;
+  font:600 13px "Segoe UI",sans-serif;background:var(--card);color:var(--ink);min-width:140px}
+.spk .note{flex-basis:100%;color:var(--muted);font-size:12px}
+.hms .tl > :first-child{width:64px}
+/* One step, full size: its words on top and its picture under them, so it reads as a slide and
+   the arrow keys carry on through the others. */
+.lb{position:fixed;inset:0;background:rgba(0,0,0,.82);display:flex;align-items:center;justify-content:center;gap:8px;padding:20px;opacity:0;pointer-events:none;transition:opacity .18s}
+.lb.open{opacity:1;pointer-events:auto}
+.lbw{flex:1 1 auto;max-width:980px;max-height:100%;overflow:auto;background:var(--card);border-radius:14px;padding:22px 26px;transform:scale(.98);transition:transform .18s}
+.lb.open .lbw{transform:scale(1)}
+.lbw .step{flex:none;width:auto;border:0;padding:0;background:none;gap:12px;cursor:auto}
+.lbw .step h2{font-size:24px}
+.lbw .step .body{font-size:16px}
+.lbw figure img{height:auto;max-height:62vh;object-fit:contain;cursor:auto;background:var(--chip)}
+.lbn{flex:none;width:44px;height:44px;border-radius:50%;border:1px solid rgba(255,255,255,.4);
+  background:rgba(0,0,0,.4);color:#fff;font-size:22px;line-height:1;cursor:pointer}
+.lbn:disabled{opacity:.25;cursor:default}
+.lbx{position:absolute;top:14px;right:16px;width:40px;height:40px;border-radius:50%;border:1px solid rgba(255,255,255,.4);background:rgba(0,0,0,.4);color:#fff;font-size:20px;line-height:1;cursor:pointer}
+.lbc{position:absolute;top:22px;left:20px;color:#fff;font-size:13px;
+  font-variant-numeric:tabular-nums;pointer-events:none}
+@media (max-width:600px){.lb{padding:10px;gap:4px}.lbn{width:34px;height:34px;font-size:18px}.lbw{padding:16px}}
+/* Editing in place: the field takes the box of the text it replaces, so nothing on the page moves.
+   The chrome is a tint and one underline, never a frame. The hint sits beside the field on its first
+   line, never above or under it; the field keeps the width its words need and the hint gets what is
+   left, or goes. */
+[data-edit]{cursor:text}
+body.locked [data-edit]{cursor:auto}
+.revised{box-shadow:inset 2px 0 0 var(--extra);padding-left:7px;margin-left:-9px}
+.ew{display:flex;align-items:flex-start;gap:8px;contain:inline-size}  /* what it holds never widens the card */
+:has(> .ew){display:block}  /* an inline host with padding (.revised) would open an empty line above a block */
+.ed{font:inherit;color:inherit;letter-spacing:inherit;display:block;flex:1 1 0;min-width:0;border:0;border-bottom:1px solid var(--accent);background:var(--chip);padding:0;margin:0;resize:none;overflow:hidden;border-radius:2px}
+.ed:focus{outline:none}
+.ed.bad{border-bottom-color:var(--bad);background:var(--bad-bg)}
+.eh{flex:0 1 auto;min-width:0;display:flex;gap:6px;align-items:center;white-space:nowrap;font-size:11px;color:var(--muted);overflow:hidden}
+.eh > *{flex:none}
+.eh[hidden],.eh [hidden]{display:none}
+.eh b{font-weight:600;color:var(--bad);flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.eh button{height:18px;padding:0 6px;border-radius:4px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;font:inherit}
+.eh button:hover{border-color:var(--accent)}
+/* The reader's own words: blue, like everything on this page that is theirs and not the recording's. */
+.mine{border-left:3px solid var(--extra);background:var(--mine);border-radius:0 8px 8px 0;padding:8px 10px;font-size:14px}
+.mine .ml{display:flex;align-items:center;gap:8px;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--extra);margin-bottom:4px}
+.mine .mt{white-space:pre-wrap}
+.mine.empty{border-left-color:transparent;background:none;padding:0}
+.mine.empty .ml{margin:0}
+.mine.empty .mt{display:none}
+.mine .madd{display:none;height:26px;padding:0 10px;border-radius:6px;border:1px dashed var(--line);background:none;color:var(--muted);cursor:pointer;font:inherit;text-transform:none;letter-spacing:0;font-weight:400;font-size:13px}
+.mine.empty .ml > span{display:none}
+.mine.empty .madd{display:inline-block}
+.mine.editing{border-left-color:var(--extra);background:var(--mine);padding:8px 10px}
+.mine.editing .ml > span{display:inline}
+.mine.editing .mt{display:block}
+.mine.editing .madd{display:none}
+body.locked .mine.empty{display:none}
+header .mine{margin-top:10px;max-width:70ch}
+.old{padding:0 32px 32px;font-size:14px}
+.old details{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.old summary{cursor:pointer;font-weight:600;color:var(--extra)}
+.old ul{margin:8px 0 0;padding-left:20px}
+.old li{margin:4px 0;white-space:pre-wrap}
+@media (max-width:600px){header,.bar,.gloss,.full,.acts,.old{padding-left:16px;padding-right:16px}header{flex-direction:column}.track{padding-left:16px;padding-right:16px;scroll-padding-left:16px}.arrow{flex-basis:24px;font-size:20px}.nav{display:none}}
+@media (prefers-reduced-motion:reduce){.track{scroll-behavior:auto}.lb,.lbw,.lang button,.dot,.more summary::before{transition:none}}
+</style>
+</head>
+<body data-ui="en">
+<header>
+  <div class="h">
+    <div class="hrow"><h1>{{H1}}</h1>{{META}}</div>
+    <div class="sub">{{SUB}}</div>
+    {{MINE}}
+  </div>
+  <div class="lang" role="group" aria-label="Language"><button type="button" data-set="en" lang="en">EN</button><button type="button" data-set="tr" lang="tr">TR</button></div>
+</header>
+
+<div class="bar">
+  <div class="dots" id="dots"></div>
+  <div class="nav"><button id="prev"><span data-l="en" lang="en">← Back</span><span data-l="tr" lang="tr">← Geri</span></button><button id="next"><span data-l="en" lang="en">Next →</span><span data-l="tr" lang="tr">İleri →</span></button></div>
+</div>
+
+<main class="track" id="track">
+{{TRACK}}
+</main>
+
+{{ACTIONS}}
+
+{{OBSERVATIONS}}
+
+<section class="gloss">
+  <h3>{{GLOSS_H}}</h3>
+  <dl>{{GLOSS}}</dl>
+</section>
+
+<section class="full">
+  <details>
+    <summary>{{FULL_H}}</summary>
+    <div class="cov">{{COVERAGE}}</div>
+    <div class="tbar">
+      <input type="search" id="tfind" autocomplete="off">
+      <span class="hits" id="thits"></span>
+      <div class="spk" id="tspk"></div>
+    </div>
+    <div class="lines{{TL_CLASS}}" lang="{{TRANS_LANG}}">{{TRANSCRIPT}}</div>
+  </details>
+</section>
+
+{{OLD}}
+
+<div class="lb" id="lb" role="dialog" aria-modal="true" aria-label="Step">
+  <button class="lbn" id="lbPrev" type="button">&#8249;</button>
+  <div class="lbw" id="lbw"></div>
+  <button class="lbn" id="lbNext" type="button">&#8250;</button>
+  <button class="lbx" id="lbClose" type="button">&#10005;</button>
+  <div class="lbc" id="lbCount"></div>
+</div>
+
+<script type="application/json" id="lesson-data">{{DATA}}</script>
+<script>
+const DATA = JSON.parse(document.getElementById('lesson-data').textContent);
+const track = document.getElementById('track');
+const steps = [...track.querySelectorAll('.step')];
+const dots = document.getElementById('dots');
+const pad = () => parseFloat(getComputedStyle(track).paddingLeft);
+let cur = 0, n = 0;  // steps are numbered among steps only; + cards do not take a number
+steps.forEach((s, i) => {
+  const b = document.createElement('button');
+  const x = s.classList.contains('extra');
+  b.className = 'dot' + (x ? ' x' : ''); b.textContent = x ? '+' : ++n;
+  b.onclick = () => go(i);
+  dots.appendChild(b);
+});
+function titles() {
+  const ui = document.body.dataset.ui;
+  steps.forEach((s, i) => { dots.children[i].title = s.querySelector(`h2 [data-l="${ui}"]`).textContent; });
+}
+let moving = null;  // while a button-driven scroll runs, the chosen card stays marked
+function go(i) { cur = Math.max(0, Math.min(steps.length - 1, i)); clearTimeout(moving); moving = setTimeout(() => moving = null, 3000); track.scrollTo({ left: steps[cur].offsetLeft - track.offsetLeft - pad(), behavior: 'smooth' }); mark(); }
+function mark() { [...dots.children].forEach((d, i) => d.classList.toggle('on', i === cur)); }
+track.addEventListener('scroll', () => {
+  if (moving) return;
+  const x = track.scrollLeft;
+  let best = 0, bd = Infinity;
+  steps.forEach((s, i) => { const d = Math.abs(s.offsetLeft - track.offsetLeft - pad() - x); if (d < bd) { bd = d; best = i; } });
+  const atEnd = x >= track.scrollWidth - track.clientWidth - 2;
+  if (!(atEnd && cur > best)) cur = best;  // the last cards cannot reach the left edge; keep the one chosen
+  mark();
+}, { passive: true });
+track.addEventListener('scrollend', () => { clearTimeout(moving); moving = null; });
+document.getElementById('prev').onclick = () => go(cur - 1);
+document.getElementById('next').onclick = () => go(cur + 1);
+
+function setLang(l) {
+  document.body.dataset.ui = l;
+  document.documentElement.lang = l;
+  document.title = DATA.title[l] || DATA.title.en;
+  document.querySelectorAll('img[data-alt-en]').forEach(img => img.alt = img.dataset['alt' + (l === 'tr' ? 'Tr' : 'En')]);
+  document.querySelectorAll('.lang button').forEach(b => b.classList.toggle('on', b.dataset.set === l));
+  titles();
+  if (window.reTips) window.reTips();  // declared further down; absent on the first call
+  if (window.reLang) window.reLang();  // the transcript tools and the refuted panels
+  try { localStorage.setItem('lesson-lang', l); } catch (e) {}
+}
+document.querySelectorAll('.lang button').forEach(b => b.onclick = () => setLang(b.dataset.set));
+let saved = null;
+try { saved = localStorage.getItem('lesson-lang'); } catch (e) {}
+setLang(saved === 'tr' || saved === 'en' ? saved : (navigator.language || '').startsWith('tr') ? 'tr' : 'en');
+
+// A step opens full size: a copy of the card itself, so its words and its picture stay together
+// and in the same order. Correcting the lesson's own words belongs on the page, so the copy cannot
+// do it; the reader's own marks can, because the full-size view is where a card is actually read.
+const lb = document.getElementById('lb'), lbw = document.getElementById('lbw'),
+      lbPrev = document.getElementById('lbPrev'), lbNext = document.getElementById('lbNext'),
+      lbCount = document.getElementById('lbCount');
+let big = -1, lastOpener = null;
+
+function lbFill(i) {
+  if (ed) keepIt();   // an open editor is kept before the card under it is copied or replaced
+  big = Math.max(0, Math.min(steps.length - 1, i));
+  const copy = steps[big].cloneNode(true);
+  copy.removeAttribute('id');
+  copy.querySelectorAll('[data-edit],[id]').forEach(e => { e.removeAttribute('data-edit'); e.removeAttribute('id'); });
+  copy.querySelectorAll('.ew').forEach(e => e.remove());  // an editor that was open on the original
+  copy.querySelectorAll('[data-on]').forEach(e => e.removeAttribute('data-on'));
+  if (player && lbw.contains(player)) { player.pause(); playing = null; }
+  lbw.textContent = '';
+  lbw.append(copy);
+  // A copied control brings its markup but not its handler, and it also brings the flag that says
+  // it was wired, which is what made the copy's play button dead: wirePlay saw the flag and left
+  // it alone. So every control goes and every flag goes, and the copy is wired from nothing.
+  copy.querySelectorAll('.playat, .playsay, .copykit, .copybox').forEach(e => e.remove());
+  copy.removeAttribute('data-copy-wired');
+  copy.querySelectorAll('.now').forEach(e => e.classList.remove('now'));  // a mark left mid-play
+  copy.querySelectorAll('[data-play], [data-copy-wired], [data-tick-wired], [data-mine-wired]')
+      .forEach(e => {
+        e.removeAttribute('data-play');
+        e.removeAttribute('data-copy-wired');
+        e.removeAttribute('data-tick-wired');
+        e.removeAttribute('data-mine-wired');
+      });
+  wireWhy(lbw);   // the copy's own marks open its own panels
+  wirePlay(lbw);  // its own play buttons
+  wireCopy(lbw);  // its own copy buttons
+  wireTicks(lbw); // its own ticks, kept in step with the card behind it
+  wireMine(lbw);  // and its own way into the note
+  lbw.scrollTop = 0;
+  lbw.tabIndex = -1;  // Escape only closes what the page can hear: something inside must hold focus
+  lbPrev.disabled = big === 0;
+  lbNext.disabled = big === steps.length - 1;
+  lbCount.textContent = (big + 1) + ' / ' + steps.length;
+  go(big);  // the page behind follows, so closing lands on the step that was being read
+}
+function lbOpen(i, opener) {
+  lastOpener = opener || null;
+  lbFill(i);
+  lb.classList.add('open');
+  (lbNext.disabled && lbPrev.disabled ? lbw : lbNext.disabled ? lbPrev : lbNext).focus();
+}
+function lbShut() {
+  if (player && lbw.contains(player)) { player.pause(); playing = null; }
+  lb.classList.remove('open');
+  big = -1;
+  if (lastOpener && document.contains(lastOpener)) lastOpener.focus();
+}
+lbPrev.onclick = () => lbFill(big - 1);
+lbNext.onclick = () => lbFill(big + 1);
+document.getElementById('lbClose').onclick = lbShut;
+lb.addEventListener('click', e => { if (e.target === lb || e.target === lbw) lbShut(); });
+
+steps.forEach((step, i) => {
+  step.tabIndex = 0;
+  step.addEventListener('click', e => {
+    // anything the card itself does stays the card's: only empty space and the picture open it
+    if (e.target.closest('a, button, summary, input, textarea, label, .ew, [data-edit] .ew')) return;
+    if (ed) return;  // an open editor keeps the click
+    lbOpen(i, step);
+  });
+  step.addEventListener('keydown', e => {
+    if ((e.key === 'Enter' || e.key === ' ') && e.target === step) { e.preventDefault(); lbOpen(i, step); }
+  });
+});
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && lb.classList.contains('open')) { lbShut(); return; }
+  if (e.target.closest('summary, input, textarea')) return;
+  if (e.key === 'ArrowRight') lb.classList.contains('open') ? lbFill(big + 1) : go(cur + 1);
+  else if (e.key === 'ArrowLeft') lb.classList.contains('open') ? lbFill(big - 1) : go(cur - 1);
+});
+document.querySelectorAll('[data-copy]').forEach(b => b.onclick = () => {
+  const text = document.getElementById(b.dataset.copy).textContent.trim();
+  const show = s => b.querySelectorAll('[data-l]').forEach(x => x.textContent = s[x.dataset.l]);
+  navigator.clipboard.writeText(text).then(() => { show({ en: 'Copied', tr: 'Kopyalandı' }); setTimeout(() => show({ en: 'Copy', tr: 'Kopyala' }), 1500); });
+});
+
+// ---------------------------------------------------------------- the reader's own layer
+// Two things on this page are the reader's: a correction to what the model wrote, and a note that is
+// theirs alone. Both are edited where they sit - the field takes the box of the text it replaces, so
+// nothing on the page moves - and each is saved on its own as soon as it is left. Nothing waits in
+// this page: the app keeps them beside the lesson and never inside it, so writing the cards again
+// cannot overwrite them.
+const RID = (location.pathname.match(/\/lessons\/(\d+)\b/) || [])[1];
+if (!RID) document.body.classList.add('locked');  // opened as a file: there is nobody to save to
+const WORDS = {
+  save: { en: 'Enter saves \u00b7 Esc cancels', tr: 'Enter kaydeder \u00b7 Esc vazge\u00e7er' },
+  lines: { en: 'Click away to save \u00b7 Esc cancels', tr: 'Ba\u015fka yere t\u0131kla, kaydeder \u00b7 Esc vazge\u00e7er' },
+  empty: { en: 'It cannot be left empty', tr: 'Bo\u015f b\u0131rak\u0131lamaz' },
+  back: { en: 'Restore original', tr: 'Asl\u0131na d\u00f6n' },
+  fail: { en: 'NOT saved', tr: 'KAYDEDILMEDI' },
+  tip: { en: 'Double-click to edit', tr: 'De\u011fi\u015ftirmek i\u00e7in \u00e7ift t\u0131kla' },
+  wasTip: { en: 'What the model wrote: ', tr: 'Modelin yazd\u0131\u011f\u0131: ' },
+  why: { en: 'How it was refuted', tr: 'Nas\u0131l \u00e7\u00fcr\u00fct\u00fcld\u00fc' },
+  whyTip: { en: 'Click to see how it was refuted', tr: '\u00c7\u00fcr\u00fct\u00fclme sebebini g\u00f6rmek i\u00e7in t\u0131kla' },
+  find: { en: 'Search the transcript', tr: 'D\u00f6k\u00fcmde ara' },
+  hits: { en: ' of ', tr: ' / ' },
+  noHit: { en: 'No line matches', tr: 'E\u015fle\u015fen sat\u0131r yok' },
+  who: { en: 'Speakers:', tr: 'Konu\u015fmac\u0131lar:' },
+  whoTip: { en: 'Click a name to change it on every line', tr: 'Her sat\u0131rda de\u011fi\u015ftirmek i\u00e7in ada t\u0131kla' },
+  whoFile: { en: 'Not opened from Voice to Text, so the new name stays in this browser only.',
+             tr: 'Voice to Text \u00fczerinden a\u00e7\u0131lmad\u0131, bu y\u00fczden yeni ad yaln\u0131zca bu taray\u0131c\u0131da kal\u0131r.' },
+  whoSent: { en: 'Renamed here and in Voice to Text.', tr: 'Burada ve Voice to Text\u0027te de\u011fi\u015fti.' },
+  pressPlay: { en: 'The browser would not start it on its own \u2014 press play.',
+               tr: 'Taray\u0131c\u0131 kendili\u011finden ba\u015flatmad\u0131 \u2014 oynat tu\u015funa bas.' },
+  noPlay: { en: 'The recording could not be opened.', tr: 'Kay\u0131t a\u00e7\u0131lamad\u0131.' },
+  opening: { en: 'Opening the recording at this moment\u2026',
+             tr: 'Kay\u0131t bu andan a\u00e7\u0131l\u0131yor\u2026' },
+  copyStep: { en: 'Copy for Claude', tr: 'Claude\u0027a kopyala' },
+  copyDone: { en: 'Copied', tr: 'Kopyaland\u0131' },
+  copyByHand: { en: 'Press Ctrl+C', tr: 'Ctrl+C ile kopyala' },
+  copyTip: { en: 'Copies the step as text: its title, what was decided, what was noticed, the path to its picture, your own mark and note, and the path to the full transcript. The two boxes decide the rest',
+             tr: 'Ad\u0131m\u0131 metin olarak kopyalar: ba\u015fl\u0131\u011f\u0131, kararlar, tespitler, resminin yolu, senin i\u015faretin ve notun, bir de tam d\u00f6k\u00fcm dosyas\u0131n\u0131n yolu. Gerisine \u00fcstteki iki kutu karar verir' },
+  copyInc: { en: 'Also put in the copy:', tr: 'Kopyaya bunlar da girsin:' },
+  copyActs: { en: 'Actions', tr: 'Aksiyonlar' },
+  copyActsTip: { en: 'The actions this step handed out, each with the person it went to. Leave it off for a session that is to read the step and not be given work by it; what was noticed stays either way, because an observation is a finding, not a task',
+                 tr: 'Bu ad\u0131m\u0131n da\u011f\u0131tt\u0131\u011f\u0131 aksiyonlar, kime verildi\u011fiyle birlikte. Ad\u0131m\u0131 okusun ama i\u015f \u00fcstlenmesin istiyorsan kapal\u0131 b\u0131rak; tespitler iki durumda da kal\u0131r, \u00e7\u00fcnk\u00fc tespit bir i\u015f de\u011fil, bir bulgudur' },
+  copyTalk: { en: 'What was said', tr: 'Konu\u015fmalar' },
+  copyTalkTip: { en: 'The lines this step quotes from the recording. They are most of its weight and a session rarely needs them, so they stay out unless you ask; the path to the full transcript is in the text either way',
+                 tr: 'Bu ad\u0131m\u0131n kay\u0131ttan al\u0131nt\u0131lad\u0131\u011f\u0131 konu\u015fma sat\u0131rlar\u0131. Ad\u0131m\u0131n a\u011f\u0131rl\u0131\u011f\u0131n\u0131n \u00e7o\u011fu bunlard\u0131r ve \u00e7o\u011fu i\u015fte gerekmez, o y\u00fczden istemedik\u00e7e girmez; tam d\u00f6k\u00fcm dosyas\u0131n\u0131n yolu her hal\u00fckarda metnin i\u00e7inde' },
+  playA: { en: 'Play the recording from the first of these lines', tr: 'Kayd\u0131 bu sat\u0131rlar\u0131n ilkinden dinle' },
+  playV: { en: 'Open the recording at the first of these lines', tr: 'Kayd\u0131 bu sat\u0131rlar\u0131n ilkinden izle' },
+};
+const ui = () => document.body.dataset.ui;
+const W = k => WORDS[k][ui()] || WORDS[k].en;
+const esc = s => s.replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]);
+const secs = t => { const p = t.split(':').map(Number); return p.length === 2 ? p[0] * 60 + p[1] : p[0] * 3600 + p[1] * 60 + p[2]; };
+// a time is shown the way the build shows it, and stored the way lesson.json writes it
+const linkify = h => h.replace(/@(\d\d:\d\d(?::\d\d)?)/g, (m, t) => DATA.vid
+  ? `<a href="https://www.youtube.com/watch?v=${DATA.vid}&t=${secs(t)}s" target="_blank" rel="noopener">${t}</a>`
+  : `<span class="at">${t}</span>`);
+const delink = h => h.replace(/<a\b[^>]*>(\d\d:\d\d(?::\d\d)?)<\/a>/g, '@$1')
+  .replace(/<span class="at">(\d\d:\d\d(?::\d\d)?)<\/span>/g, '@$1');
+const BLOCK = /^(P|LI|DD|DT|TD|TH|H2|H3|H4|BLOCKQUOTE|PRE)$/;
+
+function tips() {
+  if (!RID) return;
+  document.querySelectorAll('[data-edit]').forEach(el => {
+    el.title = el.dataset.was ? WORDS.wasTip[ui()] + el.dataset.was : WORDS.tip[ui()];
+  });
+}
+window.reTips = tips;
+
+// A field is one bilingual value, but a reader corrects one line of it: the line is the box the
+// editor takes, the whole field is what gets stored.
+function leafOf(node, host) {
+  let el = node.nodeType === 3 ? node.parentElement : node;
+  while (el && el !== host && !BLOCK.test(el.tagName)) el = el.parentElement;
+  return el && el !== host && host.contains(el) ? el : host;
+}
+
+let ed = null;  // the one editor that may be open; opening another saves it first
+
+function tall(ta) { ta.style.height = 'auto'; ta.style.height = ta.scrollHeight + 'px'; }
+
+// The field keeps the width its words need, so nothing re-wraps; the hint takes what is left on the
+// first line and goes when that is too little. The way back to the original is a control, not a hint:
+// it stays, shrinking to its sign when the words need the room. An error is never hidden; at worst it
+// is cut short.
+const pen = document.createElement('canvas').getContext('2d');
+function fit() {
+  const { ta, eh, wrap } = ed;
+  const cs = getComputedStyle(ta);
+  const lh = parseFloat(cs.lineHeight);
+  if (lh) eh.style.height = lh + 'px';
+  pen.font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+  const words = Math.ceil(Math.max(0, ...ta.value.split('\n').map(l => pen.measureText(l).width))) + 2;  // + the caret
+  const btn = eh.querySelector('button'), tip = eh.querySelector('span'), err = eh.querySelector('b');
+  if (tip) tip.hidden = false;
+  eh.hidden = false;
+  const left = wrap.clientWidth - 8 - words;  // what the words leave on the line, after the gap
+  if (btn) btn.textContent = WORDS.back[ui()];
+  const bw = btn ? btn.offsetWidth : 0;
+  if (tip) tip.hidden = left < tip.offsetWidth + (btn ? 6 + bw : 0);  // the hint goes first
+  if (btn && left < bw) btn.textContent = '↺';  // then the way back shrinks to its sign
+  eh.hidden = !btn && !err && (!tip || tip.hidden);
+  eh.style.maxWidth = btn || err ? '' : Math.max(0, left) + 'px';  // the hint never takes the field's width
+  tall(ta);
+}
+
+function say(key, hard) {
+  ed.eh.textContent = '';
+  const t = document.createElement(hard ? 'b' : 'span');
+  t.textContent = WORDS[key][ui()];
+  ed.eh.append(t);
+  if (!ed.note && ed.host.dataset.was) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.title = WORDS.back[ui()];
+    b.setAttribute('aria-label', WORDS.back[ui()]);
+    b.onmousedown = e => e.preventDefault();  // pressing it must not blur the field into a save
+    b.onclick = () => { const h = ed.host; shut(); send(h, '', false); };
+    ed.eh.append(b);
+  }
+  fit();
+}
+
+function render(host, r) {
+  if (r.plain) host.textContent = r.text; else host.innerHTML = linkify(r.text);
+  host.classList.toggle('revised', !!r.revised);
+  if (r.was) host.dataset.was = r.was; else delete host.dataset.was;
+  tips();
+}
+
+function wireMine(root) {
+  if (!RID) return;   // with nobody to save to, the page offers no way in
+  (root || document).querySelectorAll('.madd').forEach(b => {
+    if (b.dataset.mineWired) return;
+    b.dataset.mineWired = '1';
+    b.onclick = () => {
+      const mine = b.closest('.mine');
+      openEd(mine, mine.querySelector('.mt'), true);
+    };
+  });
+}
+
+function send(host, text, note) {
+  const body = note ? { kind: 'note', path: host.dataset.note, text, under: host.dataset.under || '' }
+    : { kind: 'edit', path: host.dataset.edit, text };
+  return fetch(`/api/recordings/${RID}/lesson/notes`, {
+    method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+  }).then(r => r.json().then(j => { if (!r.ok) throw new Error(j.error || r.status); return j; }))
+    .then(r => {
+      if (note) {
+        // the same note is drawn on the card and in its full-size copy: one write, every copy
+        const drawn = esc(r.text).replace(/\n/g, '<br>');
+        document.querySelectorAll(`.mine[data-note="${CSS.escape(host.dataset.note)}"]`).forEach(m => {
+          m.querySelector('.mt').innerHTML = drawn;
+          m.classList.toggle('empty', !r.text.trim());
+        });
+      } else render(host, r);
+    })
+    .catch(e => alert(WORDS.fail[ui()] + ': ' + e.message));
+}
+
+function shut() {  // the editor goes and the text it replaced comes back untouched
+  if (!ed) return;
+  const { host, leaf, keep, note } = ed;
+  ed = null;
+  leaf.innerHTML = keep;
+  if (note) host.classList.remove('editing');
+  tips();
+}
+
+function keepIt() {
+  if (!ed) return true;
+  const { host, leaf, ta, note, raw } = ed;
+  const val = ta.value.replace(/[ \t]+$/gm, '').replace(/\s+$/, '');
+  if (!val.trim() && !note) {  // emptying a line of the lesson is never what was meant
+    ta.classList.add('bad');
+    say('empty', true);
+    ta.focus();
+    return false;
+  }
+  if (val === raw) { shut(); return true; }
+  if (note) { shut(); send(host, val, true); return true; }
+  const back = host.dataset.was !== undefined && val === host.dataset.was;  // the original, typed back
+  ed = null;
+  if (host.dataset.plain) {
+    leaf.textContent = val;
+    send(host, back ? '' : val, false);
+  } else {
+    leaf.innerHTML = linkify(esc(val));  // the line first, so the whole field can be read off the host
+    send(host, back ? '' : delink(host.innerHTML), false);
+  }
+  tips();
+  return true;
+}
+
+function openEd(host, leaf, note) {
+  if (ed && !keepIt()) return;  // the open one refused to close; it keeps the focus
+  const keep = leaf.innerHTML;
+  const raw = (note ? leaf.innerText : leaf.textContent).replace(/\u00a0/g, ' ').trim();
+  const wrap = document.createElement('span');
+  wrap.className = 'ew';
+  const ta = document.createElement('textarea');
+  ta.className = 'ed';
+  ta.rows = 1;
+  ta.value = raw;
+  const eh = document.createElement('span');
+  eh.className = 'eh';
+  wrap.append(ta, eh);
+  leaf.innerHTML = '';
+  leaf.append(wrap);
+  if (note) host.classList.add('editing');
+  ed = { host, leaf, keep, ta, eh, wrap, note, raw };
+  say(note ? 'lines' : 'save');
+  ta.addEventListener('input', () => {
+    if (ta.classList.contains('bad')) { ta.classList.remove('bad'); say(note ? 'lines' : 'save'); }
+    else fit();
+  });
+  ta.addEventListener('keydown', e => {
+    e.stopPropagation();  // the page's own arrow and Esc keys stay out of the field
+    if (e.key === 'Escape') shut();
+    else if (e.key === 'Enter' && !e.shiftKey && !note) { e.preventDefault(); keepIt(); }
+  });
+  ta.addEventListener('blur', () => { if (ed && ed.ta === ta) keepIt(); });
+  tall(ta);
+  ta.focus();
+  ta.setSelectionRange(raw.length, raw.length);
+}
+
+if (RID) {
+  document.addEventListener('dblclick', e => {
+    if (e.target.closest('.ew, a, button, summary')) return;
+    const mine = e.target.closest('.mine');
+    if (mine) { openEd(mine, mine.querySelector('.mt'), true); return; }
+    const host = e.target.closest('[data-edit]');
+    if (host) openEd(host, leafOf(e.target, host), false);
+  });
+  wireMine(document);
+  tips();
+}
+
+/* ------------------------------------------------------------------ a refuted point
+   The strike-through says the point was knocked down. On its own that reads as a mistake of ours,
+   so the card carries who knocked it down and how, and the mark opens it. The reason is never only
+   in a tooltip: the tooltip says there is one, the panel holds it. */
+let whyN = 0;
+function wireWhy(root) {
+  (root || document).querySelectorAll('.tag.refuted, .tag.superseded').forEach(tag => {
+    if (tag.dataset.on) return;
+    const box = tag.closest('[data-edit]') || tag.parentElement;
+    const why = box && box.querySelector('.why');
+    if (!why) return;  // nothing was written about it: the label stays a label
+    tag.dataset.on = '1';
+    why.id = why.id || ('why' + (++whyN));
+    why.hidden = true;
+    if (!why.querySelector('.whyh')) why.prepend(document.createElement('b'));
+    why.firstChild.className = 'whyh';
+    tag.setAttribute('role', 'button');
+    tag.tabIndex = 0;
+    tag.setAttribute('aria-expanded', 'false');
+    tag.setAttribute('aria-controls', why.id);
+    const flip = () => {
+      const open = why.hidden;
+      why.hidden = !open;
+      tag.setAttribute('aria-expanded', String(open));
+    };
+    tag.addEventListener('click', e => { e.preventDefault(); flip(); });
+    tag.addEventListener('keydown', e => {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); flip(); }
+    });
+    const struck = box.querySelector('s');
+    if (struck) {
+      struck.classList.add('on');   // the bigger target, same control, so the same pointer
+      struck.addEventListener('click', flip);
+    }
+  });
+  whyWords();
+}
+function whyWords() {
+  // the heading belongs to the block it sits in, not to the language the page is showing: the
+  // other language's copy is still in the page and is read when the page is switched
+  document.querySelectorAll('.whyh').forEach(b => {
+    const own = b.closest('[data-l]');
+    b.textContent = WORDS.why[own ? own.dataset.l : ui()] || WORDS.why.en;
+  });
+  document.querySelectorAll('.tag.refuted[data-on], .tag.superseded[data-on]').forEach(t => {
+    const own = t.closest('[data-l]');
+    t.title = WORDS.whyTip[own ? own.dataset.l : ui()] || WORDS.whyTip.en;
+  });
+}
+
+/* ------------------------------------------------------------------ the transcript
+   Searching and naming act on the lines below them. A name is a thing of its own on every line,
+   so renaming it once renames it everywhere, and when the page is served by Voice to Text the new
+   name goes back to the recording the lesson was made from. */
+const tFind = document.getElementById('tfind'), tHits = document.getElementById('thits'),
+      tSpk = document.getElementById('tspk');
+const tRows = tFind ? [...document.querySelectorAll('.lines .tl')] : [];
+const tTx = tRows.map(r => r.querySelector('.tx'));
+let tRaw = tTx.map(x => x && x.innerHTML);
+
+const fold = t => (t || '').toLocaleLowerCase(ui() === 'tr' ? 'tr' : 'en');
+
+function hilite(el, needle) {
+  const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+  const hits = [];
+  let n;
+  while ((n = walk.nextNode())) hits.push(n);
+  let count = 0;
+  hits.forEach(node => {
+    const low = fold(node.nodeValue);
+    if (!low.includes(needle)) return;
+    const frag = document.createDocumentFragment();
+    let at = 0, i;
+    while ((i = low.indexOf(needle, at)) !== -1) {
+      if (i > at) frag.append(node.nodeValue.slice(at, i));
+      const m = document.createElement('mark');
+      m.textContent = node.nodeValue.slice(i, i + needle.length);
+      frag.append(m);
+      at = i + needle.length;
+      count++;
+    }
+    if (at < node.nodeValue.length) frag.append(node.nodeValue.slice(at));
+    node.parentNode.replaceChild(frag, node);
+  });
+  return count;
+}
+
+function runFind() {
+  if (!tFind) return;
+  const needle = fold(tFind.value.trim());
+  let shown = 0;
+  tRows.forEach((row, i) => {
+    if (tTx[i]) tTx[i].innerHTML = tRaw[i];
+    if (!needle) { row.hidden = false; return; }
+    const on = fold(row.textContent).includes(needle);
+    row.hidden = !on;
+    if (on) { shown++; hilite(tTx[i], needle); }
+  });
+  tHits.textContent = !needle ? '' : shown ? shown + W('hits') + tRows.length : W('noHit');
+}
+if (tFind) tFind.addEventListener('input', runFind);
+
+/* a name the reader gave, kept for this page even when there is no app behind it */
+const SPK_KEY = 'lesson-speakers:' + location.pathname;
+function spkSaved() {
+  try { return JSON.parse(localStorage.getItem(SPK_KEY) || '{}'); } catch (e) { return {}; }
+}
+function spkKeep(was, now) {
+  try {
+    const all = spkSaved();
+    all[was] = now;
+    localStorage.setItem(SPK_KEY, JSON.stringify(all));
+  } catch (e) {}
+}
+
+function spkApply(was, now) {
+  document.querySelectorAll('.lines .sp').forEach(el => {
+    if (el.dataset.sp !== was) return;
+    el.dataset.sp = now;
+    el.textContent = now;
+  });
+  (DATA.speakers || []).forEach(sp => { if (sp.name === was) sp.name = now; });
+  tRaw = tTx.map(x => x && x.innerHTML);
+  runFind();
+}
+
+function spkSay(text) {
+  let note = tSpk.querySelector('.note');
+  if (!note) { note = document.createElement('span'); note.className = 'note'; tSpk.append(note); }
+  note.textContent = text;
+}
+
+function spkRename(sp, now) {
+  const was = sp.name;
+  now = now.replace(/\s+/g, ' ').trim().slice(0, 40);
+  if (!now || now === was) return;
+  spkApply(was, now);
+  spkKeep(was, now);
+  spkDraw();
+  if (RID && sp.id !== '' && sp.id !== undefined) {
+    fetch(`/api/recordings/${RID}/speakers`, {
+      method: 'PATCH', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ names: { [sp.id]: now } }),
+    }).then(r => { if (!r.ok) throw new Error(r.status); spkSay(W('whoSent')); })
+      .catch(e => spkSay(WORDS.fail[ui()] + ': ' + e.message));
+  } else {
+    spkSay(W('whoFile'));
+  }
+}
+
+function spkDraw() {
+  if (!tSpk) return;
+  const list = DATA.speakers || [];
+  tSpk.textContent = '';
+  if (!list.length) return;
+  const head = document.createElement('span');
+  head.textContent = W('who');
+  tSpk.append(head);
+  list.forEach(sp => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = sp.name;
+    b.title = W('whoTip');
+    b.onclick = () => {
+      const box = document.createElement('input');
+      box.value = sp.name;
+      box.maxLength = 40;
+      b.replaceWith(box);
+      box.focus();
+      box.select();
+      let done = false;
+      const end = keep => {
+        if (done) return;
+        done = true;
+        if (keep) spkRename(sp, box.value); else spkDraw();
+      };
+      box.addEventListener('keydown', e => {
+        e.stopPropagation();
+        if (e.key === 'Enter') { e.preventDefault(); end(true); }
+        else if (e.key === 'Escape') end(false);
+      });
+      box.addEventListener('blur', () => end(true));
+    };
+    tSpk.append(b);
+  });
+}
+
+function tWords() {
+  if (!tFind) return;
+  tFind.placeholder = W('find');
+  tFind.setAttribute('aria-label', W('find'));
+  spkDraw();
+  runFind();
+}
+
+(function spkStart() {
+  const saved = spkSaved();
+  Object.keys(saved).forEach(was => spkApply(was, saved[was]));
+})();
+
+/* ------------------------------------------------------------------ what has been dealt with
+   A tick is the reader's own, like a correction or a note, so it goes to the same layer. Opened
+   outside the app there is nobody to save to, and it stays in this browser. */
+const DONE_KEY = 'lesson-done:' + location.pathname;
+function doneSaved() {
+  try { return JSON.parse(localStorage.getItem(DONE_KEY) || '{}'); } catch (e) { return {}; }
+}
+function tickAll(path, on) {  // the same item is drawn on its card, in the list at the end,
+  document.querySelectorAll(`.tick[data-done="${CSS.escape(path)}"]`).forEach(b => {
+    b.checked = on;                                     // and again in the full-size copy
+    const row = b.closest('.todo, .appl');
+    if (row) row.classList.toggle('done', on);
+  });
+}
+function wireTicks(root) {
+  (root || document).querySelectorAll('.tick').forEach(box => {
+    if (box.dataset.tickWired) return;
+    box.dataset.tickWired = '1';
+    const row = box.closest('.todo, .appl'), path = box.dataset.done;
+    if (!RID) {  // the page was not built with this browser's ticks in it
+      const was = doneSaved()[path];
+      if (was !== undefined) box.checked = !!was;
+      if (row) row.classList.toggle('done', box.checked);
+    }
+    // a step is carried out or passed over, never both, so marking one gives the other up.
+    // The server does the same on its side, whatever page asked it.
+    const twin = /^cards\.\d+$/.test(path) ? path + '.skipped'
+      : /^cards\.\d+\.skipped$/.test(path) ? path.slice(0, -8) : null;
+    box.addEventListener('change', () => {
+      tickAll(path, box.checked);
+      if (box.checked && twin) tickAll(twin, false);
+      if (!RID) {
+        try {
+          const all = doneSaved();
+          all[path] = box.checked;
+          if (box.checked && twin) delete all[twin];
+          localStorage.setItem(DONE_KEY, JSON.stringify(all));
+        } catch (e) {}
+        return;
+      }
+      fetch(`/api/recordings/${RID}/lesson/notes`, {
+        method: 'PUT', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ kind: 'done', path, done: box.checked }),
+      }).then(r => { if (!r.ok) throw new Error(r.status); })
+        .catch(e => {  // never leave a tick that was not kept
+          tickAll(path, !box.checked);
+          alert(WORDS.fail[ui()] + ': ' + e.message);
+        });
+    });
+  });
+}
+wireTicks(document);
+
+/* ------------------------------------------------------------------ hearing the moment
+   A block of quoted lines says when each was said; the button on its heading opens the recording
+   itself at the first of them, under that heading, and marks the line being spoken as it runs.
+   Without the app there is no file to open, so the button is not offered at all. */
+const MEDIA = (typeof DATA !== 'undefined' && DATA.media) || '';
+let player = null, playing = null, want = null;
+
+function say(text, wait) {   // one line under the player: a wait, or something to admit
+  let line = document.getElementById('playsay');
+  if (!line) {
+    line = document.createElement('p');
+    line.id = 'playsay';
+    line.className = 'playsay';
+  }
+  line.textContent = text;
+  line.hidden = !text;
+  line.classList.toggle('wait', !!wait);
+  if (text && player && player.parentElement) player.after(line);
+}
+
+function atSecs(el) { return secs((el.textContent || '').trim()); }
+
+/* The writer separates the quoted lines with <br>, so a line is not an element and nothing can be
+   said about it. Each run between two breaks is put in a span of its own, once, in place. */
+function wrapLines(box) {
+  box.querySelectorAll('div').forEach(d => {
+    if (d.dataset.lined || !d.querySelector('.at')) return;
+    d.dataset.lined = '1';
+    const out = [];
+    let line = null;
+    [...d.childNodes].forEach(n => {
+      if (n.nodeName === 'BR') { line = null; out.push(n); return; }
+      if (!line) { line = document.createElement('span'); line.className = 'ln'; out.push(line); }
+      line.append(n);
+    });
+    d.replaceChildren(...out);
+  });
+}
+
+function marker() {
+  if (!player || !playing) return;
+  const now = player.currentTime;
+  let best = null;
+  playing.querySelectorAll('.ln.now').forEach(l => l.classList.remove('now'));
+  playing.querySelectorAll('.at').forEach(a => {
+    a.classList.remove('now');
+    if (atSecs(a) <= now + 0.25) best = a;
+  });
+  if (!best) return;
+  // The mark alone. The page never scrolls itself while the recording runs: a reader who is
+  // looking at an earlier line is reading it, and pulling the page out from under them to follow
+  // the sound takes away the one thing a written record is for.
+  best.classList.add('now');
+  const line = best.closest('.ln');
+  if (line) line.classList.add('now');
+}
+
+function playFrom(box, at) {
+  if (!player) {
+    player = document.createElement(MEDIA === 'video' ? 'video' : 'audio');
+    player.className = 'exp';
+    player.controls = true;
+    player.preload = 'none';
+    player.src = `/api/recordings/${RID}/audio`;
+    player.addEventListener('timeupdate', marker);
+    // The file is not fetched until it is wanted, so the first seek can land before there is
+    // anything to seek in: it is made again the moment the length is known.
+    player.addEventListener('loadedmetadata', () => {
+      if (want !== null && Math.abs(player.currentTime - want) > 1) player.currentTime = want;
+      marker();
+    });
+    player.addEventListener('error', () => say(W('noPlay')));
+    // The recording is big and the seek is far from the start, so the first frame can be seconds
+    // away. Until it is there the player is an empty box, which reads as a button that did
+    // nothing, so the wait is said and the saying goes as soon as the picture moves.
+    player.addEventListener('playing', () => say(''));
+    player.addEventListener('canplay', () => say(''));
+  }
+  if (playing !== box) {
+    playing && playing.querySelectorAll('.at.now, .ln.now').forEach(a => a.classList.remove('now'));
+    playing = box;
+    // the quotes usually sit inside the card's own Details, which may still be shut
+    for (let d = box; d; d = d.parentElement && d.parentElement.closest('details')) d.open = true;
+    box.querySelector('summary').after(player);
+    // It is inserted deep in a long card, which may be far below what is on screen.
+    player.scrollIntoView({ block: 'center' });
+  }
+  want = at;
+  if (player.readyState < 3) say(W('opening'), true);
+  try { player.currentTime = at; } catch (e) {}
+  marker();
+  // A browser may refuse to start it. Saying nothing then looks like a button that does nothing,
+  // so the refusal is said beside the player and its own controls still work.
+  player.play().then(() => { if (player.readyState >= 3) say(''); })
+               .catch(() => say(W('pressPlay')));
+}
+
+/* One way in, from the play button or from a line: a picture in a 282 px card cannot be watched,
+   so a recording with one is opened in the step's full-size view, where the words and the moment
+   are both readable, and the copy of the block there is the one that plays. */
+function startAt(box, at) {
+  const step = box.closest('.track .step');
+  if (MEDIA === 'video' && step) {
+    const i = steps.indexOf(step);
+    const nth = [...step.querySelectorAll('details.source-excerpts')].indexOf(box);
+    lbOpen(i, step);
+    const copy = [...lbw.querySelectorAll('details.source-excerpts')][nth];
+    if (copy) { playFrom(copy, at); return; }
+  }
+  playFrom(box, at);
+}
+
+function wirePlay(root) {
+  if (!RID || !MEDIA) return;
+  (root || document).querySelectorAll('details.source-excerpts').forEach(box => {
+    if (box.dataset.play) return;
+    box.dataset.play = '1';
+    wrapLines(box);
+    const head = box.querySelector('summary');
+    const first = box.querySelector('.at');
+    if (!head || !first) return;
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'playat';
+    b.innerHTML = '\u25b6 <span data-l="en" lang="en">Play</span><span data-l="tr" lang="tr">Dinle</span>';
+    b.addEventListener('click', e => {
+      e.preventDefault();     // the button is inside the summary, which would toggle it shut
+      e.stopPropagation();
+      startAt(box, atSecs(first));
+    });
+    head.append(b);
+    // Any line in the block is a place to jump to, not only the small time on it, and it works
+    // whether or not this block is the one playing: the player follows the line that was asked for.
+    box.addEventListener('click', e => {
+      if (e.target.closest('summary, button, a, input, textarea')) return;
+      const line = e.target.closest('.ln');
+      const at = line ? line.querySelector('.at') : e.target.closest('.at');
+      if (!at) return;
+      e.preventDefault();
+      e.stopPropagation();   // in the track a click on the card opens it; this one is its own
+      startAt(box, atSecs(at));
+    });
+  });
+}
+wirePlay(document);
+wireCopy(document);
+
+/* ------------------------------------------------------------------ one step, as text
+   A terminal cannot draw a picture, so the picture goes as a path: whoever reads this can open the
+   file. Everything else is taken from the page as it stands, so a correction the reader made is in
+   the copy too. The clipboard is the whole mechanism: the person pastes it where they want it. */
+const mdTxt = el => (el ? el.innerText.replace(/\s*\n\s*/g, ' ').replace(/\s{2,}/g, ' ').trim() : '');
+const mdLines = el => (el ? el.innerText.split('\n').map(x => x.trim()).filter(Boolean) : []);
+const mdOwn = el => el && el.querySelector(`[data-l="${ui()}"]`) || el;
+/* innerText is what the eye sees, and a closed <details> shows nothing, so the quotes and the
+   Details prose both came out empty. textContent sees them; the line breaks have to be put back
+   by hand, because <br> and the end of a block carry none. */
+function blockText(el) {
+  if (!el) return [];
+  const c = el.cloneNode(true);
+  c.querySelectorAll('summary').forEach(x => x.remove());
+  c.querySelectorAll('br').forEach(x => x.replaceWith('\n'));
+  c.querySelectorAll('p, div, li').forEach(x => x.append('\n'));
+  return c.textContent.split('\n').map(x => x.replace(/\s+/g, ' ').trim()).filter(Boolean);
+}
+
+function stepText(step, opts) {
+  const acts = (opts || {}).acts !== false, talk = !!(opts || {}).talk;
+  const L = ui(), pick = sel => [...step.querySelectorAll(sel)].filter(e => {
+    const own = e.closest('[data-l]');
+    return !own || own.dataset.l === L;
+  });
+  const num = mdTxt(step.querySelector('.num b')), kicker = mdTxt(mdOwn(step.querySelector('.num')));
+  const out = [];
+  const name = (DATA.title && (DATA.title[L] || DATA.title.en)) || '';
+  const n = [...steps].indexOf(step.closest('.step')) + 1;
+  out.push(`Tutorial: ${name} \u2014 ${L === 'tr' ? 'adım' : 'step'} ${num || n}/${steps.length}`);
+  if (DATA.dir) out.push(`${L === 'tr' ? 'Kaynak' : 'Source'}: ${DATA.dir}`);
+  const cov = mdTxt(step.querySelector('.t'));
+  if (cov) out.push(`${L === 'tr' ? 'Kapsam' : 'Covers'}: ${cov}`);
+  // what the reader made of the step, which the recording cannot say: carried out, and their note
+  const ap = step.querySelector('.appl:not(.skip) .tick');
+  if (ap && ap.checked) out.push(L === 'tr' ? 'Uygulandı: evet' : 'Applied: yes');
+  const sk = step.querySelector('.appl.skip .tick');
+  if (sk && sk.checked) out.push(L === 'tr' ? 'Geç: evet' : 'Ignore: yes');
+  const own = mdTxt(step.querySelector('.mine:not(.empty) .mt'));
+  if (own) out.push(`${L === 'tr' ? 'Notum' : 'My note'}: ${own}`);
+  out.push('');
+  out.push(`## ${mdTxt(pick('h2 [data-l]')[0] || step.querySelector('h2'))}`);
+  if (kicker) out.push(`(${kicker})`);
+  out.push('');
+  pick('.body').forEach(bd => mdLines(bd).forEach(x => out.push(x)));
+  pick('.key').forEach(k => out.push('- ' + mdTxt(k)));
+  // the panel is hidden, so innerText would run its heading into its first word
+  pick('.why').forEach(w => {
+    const head = w.querySelector('.whyh');
+    const rest = [...w.childNodes].filter(n => n !== head).map(n => n.textContent).join(' ');
+    out.push('  ' + (head ? head.textContent.trim() + ': ' : '') + rest.replace(/\s+/g, ' ').trim());
+  });
+  const img = step.querySelector('figure img');
+  if (img) {
+    const file = decodeURIComponent((img.getAttribute('src') || '').split('/').pop());
+    const alt = img.dataset['alt' + (L === 'tr' ? 'Tr' : 'En')] || img.alt || '';
+    out.push('');
+    out.push(`${L === 'tr' ? 'Ekran görüntüsü' : 'Screenshot'}: ` +
+             (DATA.dir ? `${DATA.dir}\\img\\${file}` : file));
+    if (alt) out.push(`  (${L === 'tr' ? 'alt metin' : 'alt text'}: ${alt})`);
+  }
+  if (talk) {
+    const said = pick('.talk');
+    if (said.length) {
+      out.push('');
+      out.push((L === 'tr' ? '\u0130lgili konu\u015fmalar' : 'What was said') + ':');
+      said.forEach(t => blockText(t).forEach(x => out.push(x)));
+    }
+  }
+  // an action is work handed to a person; a session asked for the step without them still gets
+  // what was noticed, which is a finding about the thing itself
+  const items = pick('.fromstep .todo').filter(li => {
+    if (acts) return true;
+    const t = li.querySelector('.tick');
+    return !(t && /^actions\./.test(t.dataset.done || ''));
+  });
+  if (items.length) {
+    out.push('');
+    out.push(mdTxt(mdOwn(step.querySelector('.fromstep h4'))) + ':');
+    items.forEach(li => {
+      const done = li.classList.contains('done') ? '[x] ' : '';
+      out.push(`- ${done}${mdTxt(li.querySelector('.td'))}`);
+    });
+  }
+  const det = pick('.more > div');
+  if (det.length) {
+    out.push('');
+    out.push((L === 'tr' ? 'Ayrıntılar' : 'Details') + ':');
+    det.forEach(d => blockText(d).forEach(x => out.push(x)));
+  }
+  if (DATA.dir) {
+    out.push('');
+    out.push(`${L === 'tr' ? 'Tam döküm' : 'Full transcript'}: ${DATA.dir}\\transcript.txt`);
+  }
+  return out.join('\n').replace(/\n{3,}/g, '\n\n').trim() + '\n';
+}
+
+/* The Clipboard API refuses when the page is not the focused document, which is exactly when a
+   person has clicked something in it. The old command works there, so it is the fallback. */
+function copyText(text) {
+  const legacy = () => {
+    const box = document.createElement("textarea");
+    box.value = text;
+    box.style.cssText = "position:fixed;top:0;left:0;opacity:0";
+    document.body.append(box);
+    box.focus();
+    box.select();
+    let ok = false;
+    try { ok = document.execCommand("copy"); } catch (e) {}
+    box.remove();
+    return ok;
+  };
+  if (!navigator.clipboard || !navigator.clipboard.writeText) return Promise.resolve(legacy());
+  return navigator.clipboard.writeText(text).then(() => true).catch(() => legacy());
+}
+
+function wireCopy(root) {
+  (root || document).querySelectorAll('.step').forEach(step => {
+    if (step.dataset.copyWired) return;
+    step.dataset.copyWired = '1';
+    const kit = document.createElement('div');
+    kit.className = 'copykit';
+    const inc = document.createElement('span');
+    inc.className = 'inc';
+    inc.dataset.w = 'copyInc';
+    kit.append(inc, copyOpt(step, 'acts'), copyOpt(step, 'talk'), copyBtn(step));
+    const t = step.querySelector('.t');
+    t ? t.before(kit) : step.append(kit);
+  });
+  copyWords();
+}
+
+/* One step, one button, and two things that can be left out of what it copies. A step always
+   carries its decisions, what was noticed and the path to its picture; the actions it handed out
+   and the lines it quotes are the two a session may or may not want, so they are the two boxes.
+   The choice belongs to the card: a step full of actions and one with none are not read the same
+   way, and the card is where the reader can see which it is. */
+function copyFlags(step) {
+  const on = (step.dataset.copyflags === undefined ? 'acts' : step.dataset.copyflags).split(' ');
+  return { acts: on.includes('acts'), talk: on.includes('talk') };
+}
+
+/* A card is drawn twice at once, small in the track and full size over it, and its options are
+   the card's, so setting one sets both. */
+function copyKin(step) {
+  const other = lbw.contains(step) ? steps[big] : (steps[big] === step ? lbw.querySelector('.step') : null);
+  return [step, other].filter(Boolean);
+}
+
+function setFlag(step, flag, on) {
+  copyKin(step).forEach(s => {
+    const set = new Set((s.dataset.copyflags === undefined ? 'acts' : s.dataset.copyflags)
+                        .split(' ').filter(Boolean));
+    on ? set.add(flag) : set.delete(flag);
+    s.dataset.copyflags = [...set].join(' ');
+    const box = s.querySelector('.copyflag[data-flag="' + flag + '"]');
+    if (box) { box.checked = on; box.closest('.copyopt').classList.toggle('on', on); }
+  });
+}
+
+function copyOpt(step, flag) {
+  const lab = document.createElement('label');
+  lab.className = 'copyopt';
+  const box = document.createElement('input');
+  box.type = 'checkbox';
+  box.className = 'copyflag';
+  box.dataset.flag = flag;
+  box.checked = copyFlags(step)[flag];
+  lab.classList.toggle('on', box.checked);
+  const txt = document.createElement('span');
+  txt.dataset.w = flag === 'acts' ? 'copyActs' : 'copyTalk';
+  txt.dataset.tip = txt.dataset.w + 'Tip';
+  lab.append(box, txt);
+  lab.addEventListener('click', e => e.stopPropagation());  // the card opens on a click; this does not
+  box.addEventListener('change', () => setFlag(step, flag, box.checked));
+  return lab;
+}
+
+function copyBtn(step) {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'copystep';
+  b.dataset.w = 'copyStep';
+  b.dataset.tip = 'copyTip';
+  b.addEventListener('click', e => {
+    e.stopPropagation();   // the card itself opens on a click; this button does its own thing
+    const text = stepText(step, copyFlags(step));
+    const back = () => { b.textContent = W('copyStep'); };
+    copyText(text).then(ok => {
+      if (ok) {
+        b.textContent = W('copyDone');
+        setTimeout(back, 1500);
+        return;
+      }
+      // The browser would not take it. Rather than say so and stop, the words are put where
+      // they can be taken by hand: selected, in the card, one Ctrl+C away.
+      const box = document.createElement('textarea');
+      box.className = 'copybox';
+      box.value = text;
+      box.rows = 6;
+      b.closest('.copykit').after(box);
+      box.focus();
+      box.select();
+      b.textContent = W('copyByHand');
+      box.addEventListener('blur', () => { box.remove(); back(); });
+    });
+  });
+  return b;
+}
+
+function copyWords() {
+  document.querySelectorAll('.copykit [data-w]').forEach(e => {
+    e.textContent = W(e.dataset.w);
+    // the hint belongs to the whole option, not to the two words inside its label
+    if (e.dataset.tip) (e.closest('.copyopt') || e).title = W(e.dataset.tip);
+  });
+}
+
+window.reLang = () => { whyWords(); tWords(); playWords(); copyWords(); };
+function playWords() {
+  document.querySelectorAll('.playat').forEach(b => {
+    b.title = MEDIA === 'video' ? W('playV') : W('playA');
+  });
+}
+wireWhy();
+tWords();
+
+mark();
+</script>
+</body>
+</html>

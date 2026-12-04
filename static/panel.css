@@ -1,0 +1,141 @@
+/* The tray's panel: the app's own controls (style.css) in a window beside the clock. Only what a
+   small window needs beyond them lives here. The window is sized from this page's own height. */
+html { scrollbar-gutter: auto; }
+html, body.panel-page { background: var(--surface); overflow: hidden; }
+/* the page stands on the window's bottom edge, as the window stands on the taskbar: what grows, grows up */
+body.panel-page { height: 100vh; display: flex; flex-direction: column; justify-content: flex-end; }
+body.panel-page::before { display: none; }
+.panel { flex: none; width: 360px; display: grid; grid-template-columns: minmax(0, 1fr); gap: .6rem; padding: .7rem .8rem .55rem;
+  /* on a screen too short for it, the whole panel is scaled down (tray.pyw's fit), never cut */
+  transform: scale(var(--fit, 1)); transform-origin: 0 100%; }
+
+.p-head { display: flex; align-items: center; gap: .5rem; }
+.p-tabs { flex: 1; display: flex; flex-wrap: nowrap; }
+.p-tabs .seg-btn { flex: 1; padding-inline: .4rem; white-space: nowrap; position: relative; }
+.p-close { flex: none; }
+
+.p-stack { display: grid; grid-template-columns: minmax(0, 1fr); }
+.p-stack > .p-body { grid-area: 1 / 1; }
+.p-body { display: grid; gap: .6rem; align-content: start; }
+.p-body.off { visibility: hidden; }
+.p-foot { display: flex; justify-content: center; border-top: 1px solid var(--border); padding-top: .4rem; }
+.p-foot .btn { font-size: 13px; }
+
+/* the settings, folded to what they are once chosen */
+.p-summary {
+  display: flex; align-items: flex-start; gap: .5rem; padding: .5rem .6rem;
+  border: 1px solid var(--glass-edge); border-radius: var(--radius-card); background: var(--surface-2);
+}
+.p-summary-text { flex: 1; min-width: 0; font-size: 13px; line-height: 1.45; }
+.p-summary-text span { display: block; color: var(--muted); }
+.p-summary-text span:first-child { color: var(--text); font-weight: 600; }
+.p-summary .btn { flex: none; }
+
+/* the settings are the summary's box opened: the same frame, so the change is seen to happen inside it */
+.p-settings { display: grid; gap: .6rem; padding: .6rem; border: 1px solid var(--glass-edge);
+  border-radius: var(--radius-card); background: var(--surface-2); }
+.p-settings .seg { display: flex; }
+.p-settings .seg .seg-btn { flex: 1; }
+
+/* a source: its switch, its device, and what it hears right now */
+.p-sources { display: grid; gap: .35rem; }
+/* the meter stands at the right, as tall as the name and the device under it, so no text runs beneath it */
+.p-source { display: grid; grid-template-columns: 1.1rem minmax(0, 1fr) 3.6rem; grid-template-areas: "box name bars" ". sub bars" ". warn .";
+  align-items: center; gap: 0 .5rem; }
+.p-source > input { grid-area: box; }
+.p-source .p-source-name { grid-area: name; }
+/* inset as far as the summary box insets its Change button, so the bars end where that button ends */
+/* its top on the top of the name's letters, its bottom on the device line's baseline (owner, 2026-12-03):
+   the name's line box (13px, 19.5px) starts 4.75px above its letters, the device line (11px, 14.85px)
+   ends 2.9px below its last baseline, measured in Plus Jakarta Sans */
+.p-source .level-bars { grid-area: bars; align-self: stretch; margin: 4.75px .6rem 2.9px 0; height: auto; }
+.p-source .level-bars i { transition: height 70ms linear; }
+@media (prefers-reduced-motion: reduce) { .p-source .level-bars i { transition: none; } }
+.p-source input[type=checkbox] { width: 16px; height: 16px; margin: 0; accent-color: var(--accent); cursor: pointer; }
+/* the device's whole name on a line of its own: cut short it would need a tooltip to be read */
+.p-source-name { font-size: 13px; min-width: 0; font-weight: 600; }
+.p-source-sub { grid-area: sub; font-size: 11px; color: var(--muted); overflow-wrap: anywhere; line-height: 1.35; }
+.p-source.off .level-bars i { opacity: .25; }
+.p-source.silent .level-bars i { background: var(--err); opacity: .35; }
+.p-source-warn { grid-area: warn; font-size: 12px; color: var(--err); font-weight: 600; }
+.p-source-warn:empty { display: none; }
+.p-source.silent .p-source-warn { animation: source-alarm 1s steps(1) infinite; }
+@media (prefers-reduced-motion: reduce) { .p-source.silent .p-source-warn { animation: none; } }
+
+.p-main-btn { width: 100%; justify-content: center; }
+.btn.solid-danger:hover { background: var(--err); border-color: var(--err); color: #fff; filter: brightness(1.08); }
+.p-outside { padding: 1rem; font-size: 14px; display: grid; gap: .6rem; }
+.p-pair { display: flex; gap: .5rem; }
+.p-pair .btn { flex: 1 1 0; justify-content: center; }
+.p-note { font-size: 12px; color: var(--muted); }
+.p-note:empty { display: none; }
+.p-note.bad { color: var(--err); font-weight: 600; }
+
+/* while recording: one blue bar that breathes as long as sound is being taken; paused it stands
+   still in the warning colour, saving it stands still in blue (owner, 2026-12-03) */
+.p-live { display: flex; align-items: center; gap: .5rem; padding: .55rem .8rem; border-radius: var(--radius-card);
+  background: var(--accent-grad); color: #fff; font-size: 13px; font-weight: 600;
+  animation: p-breathe 2.4s ease-in-out infinite; }
+.p-live .rec-clock { margin-left: auto; font-size: 15px; color: inherit; }
+.p-live.held { background: var(--warn); animation: none; }
+.p-live.saving { animation: none; }
+@keyframes p-breathe {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(51, 198, 244, 0); filter: brightness(1); }
+  50% { box-shadow: 0 0 16px 2px rgba(51, 198, 244, .5); filter: brightness(1.15); }
+}
+@media (prefers-reduced-motion: reduce) { .p-live { animation: none; } }
+.p-what { font-size: 12px; color: var(--muted); margin-top: -.2rem; }
+.p-what.bad { color: var(--err); font-weight: 600; }
+.p-lines { display: grid; gap: .2rem; font-size: 12px; color: var(--muted); padding: .45rem .6rem;
+  border-radius: var(--radius-card); background: var(--surface-2); }
+.p-lines p { margin: 0; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.p-lines p:last-child { color: var(--text); }
+.p-lines:empty { display: none; }
+
+/* a file dropped on the panel */
+
+.p-workday-state { display: flex; align-items: center; gap: .5rem; font-size: 14px; font-weight: 600; }
+.p-workday-state.held .rec-dot { background: var(--warn); animation: none; }
+.p-workday-state .idle-dot { width: .55rem; height: .55rem; border-radius: 50%; background: var(--faint); }
+.p-links { display: flex; flex-wrap: wrap; gap: .25rem .75rem; font-size: 13px; }
+.p-links .btn { font-size: 13px; padding-inline: .4rem; }
+
+#toast:empty { display: none; }
+.toast { bottom: .6rem; max-width: calc(100vw - 1.2rem); }
+
+/* a field on one line: its label on the left, the control filling the rest */
+.p-row { display: grid; grid-template-columns: 5.5rem minmax(0, 1fr); align-items: center; gap: .6rem; }
+.p-row-label, .p-settings .caption { font-size: 13px; font-weight: 500; color: var(--text); }
+.p-row .seg { display: flex; }
+.p-row .seg .seg-btn { flex: 1; padding-inline: .35rem; white-space: nowrap; }
+
+/* the app's own list in place of the browser's: the page's font, size and colours */
+.p-pick { display: flex; align-items: center; gap: .4rem; font: inherit; font-size: 13px; color: var(--text);
+  text-align: left; cursor: pointer; }
+.p-pick-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.p-pick svg { width: 16px; height: 16px; flex: none; color: var(--muted); }
+.p-pick[aria-expanded="true"] { border-color: var(--accent); }
+.p-pick-menu { display: flex; flex-direction: column; gap: .3rem; overflow: hidden; outline: none; }
+.p-pick-menu .menu-field { flex: none; font: inherit; font-size: 13px; }
+.p-pick-list { overflow-y: auto; min-height: 0; }
+.p-pick-menu .menu-item { font-weight: 500; color: var(--text); }
+.p-pick-menu .menu-item.on { background: var(--accent-soft); }
+.p-pick-menu .menu-item[aria-selected="true"] { font-weight: 600; color: var(--accent); }
+.p-pick-item { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.p-pick-sub { display: block; font-size: 11px; color: var(--muted); line-height: 1.35; }
+.p-pick-none { padding: .5rem; font-size: 13px; color: var(--muted); }
+
+/* the meeting's record button: one shape holding the action and the live-transcript switch beside it */
+.p-rec { display: flex; align-items: stretch; border-radius: var(--radius-card); background: var(--accent-grad); box-shadow: var(--glow); }
+.p-rec .p-rec-go { flex: 1; min-width: 0; justify-content: center; background: transparent; box-shadow: none; border-radius: 14px 0 0 14px; }
+.p-rec .p-rec-go:hover, .p-rec .p-rec-go:active { background: rgba(255, 255, 255, .12); box-shadow: none; transform: none; }
+.p-rec-opt { display: flex; align-items: center; gap: .4rem; padding: 0 .85rem; border-left: 1px solid rgba(255, 255, 255, .4);
+  border-radius: 0 14px 14px 0; color: #fff; font-size: 13px; font-weight: 500; white-space: nowrap; cursor: pointer; }
+.p-rec-opt:hover { background: rgba(255, 255, 255, .12); }
+.p-rec-opt input { accent-color: #fff; width: 15px; height: 15px; margin: 0; cursor: pointer; }
+
+.p-source .level-bars { gap: 3px; }
+.p-source .level-bars i { min-width: 3px; border-radius: 2px; }
+
+/* one corner radius on every box and control in the panel (design.md, One corner radius across a project) */
+.panel .field { border-radius: var(--radius-card); }

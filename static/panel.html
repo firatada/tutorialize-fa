@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Voice to Text Recorder</title>
+  <link rel="stylesheet" href="/static/fonts.css">
+  <link rel="stylesheet" href="/static/style.css">
+  <link rel="stylesheet" href="/static/panel.css">
+</head>
+<body class="panel-page">
+  <div class="panel" id="panel">
+    <header class="p-head">
+      <img src="/static/icon.svg" alt="" width="20" height="20">
+      <div class="seg p-tabs" role="group" aria-label="What to record">
+        <button type="button" class="seg-btn" data-tab="meeting" aria-pressed="true">Meeting Recorder</button>
+        <button type="button" class="seg-btn" data-tab="workday" aria-pressed="false">Workday Recorder</button>
+      </div>
+      <button type="button" class="btn icon-only ghost p-close" id="p-close" aria-label="Close the panel"></button>
+    </header>
+    <div class="p-stack">
+      <section class="p-body" id="meeting" aria-label="Meeting Recorder"></section>
+      <section class="p-body off" id="workday" aria-label="Workday Recorder"></section>
+    </div>
+    <footer class="p-foot">
+      <button type="button" class="btn ghost" id="open-app">Open Website</button>
+    </footer>
+  </div>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script src="/static/panel.js"></script>
+</body>
+</html>
