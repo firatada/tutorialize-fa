@@ -98,6 +98,9 @@ LIVE_EDGE = 1.0           # a line ending this close to the end of the sound may
 LIVE_BEHIND = 180         # falling this far behind twice over: leave the machine to the meeting
 LIVE_IDLE = 180           # no chunk for this long: the recorder is gone, close the recording
 LIVE_CHECK = 15           # how often that is looked for
+LIVE_WINDOW = 300         # seconds of sound one pass reads at most: a transcript behind the meeting
+                          # catches up in steps the card can show, not in one pass of an hour
+LIVE_LENGTH_EVERY = 5     # seconds between updates of the recording's length while it arrives
 # Who writes the cards. Everything else in a lesson is deterministic; this one step needs a model, and
 # the person picks whose (writers.py): Codex on their ChatGPT plan, or Claude / OpenRouter on a key.
 LESSON_WRITERS = writers.LESSON_WRITERS
@@ -886,15 +889,32 @@ def live_feeder(rid, path, ended, halt):
                 if stream is None:
                     return
                 rs = av.AudioResampler(format="s16", layout="mono", rate=LIVE_RATE)
+                told = time.monotonic()
                 for frame in cont.decode(stream):
                     for piece in rs.resample(frame):
                         sink.write(piece.to_ndarray().tobytes())
+                    if time.monotonic() - told > LIVE_LENGTH_EVERY:
+                        told = time.monotonic()
+                        live_length(rid)
                 for piece in rs.resample(None):  # whatever is still inside the resampler
                     sink.write(piece.to_ndarray().tobytes())
     except Exception:
         traceback.print_exc()
     finally:
         ended.set()
+
+
+def live_length(rid):
+    """The recording's length as the sound arrives, never lowered, and the share transcribed scaled to
+    it. Set only when a pass ended, it stood at the length that pass had started on: a pass falling
+    behind the meeting took longer each time, and a 2 h 6 min meeting read 1 h 26 min for its last
+    two hours of transcribing, which looked like a lost hour (owner, 2026-12-05). SQLite reads every
+    right-hand side from the row as it was, so `progress` is scaled by the old length."""
+    have = pcm_seconds(rid)
+    if have:
+        with db() as c:
+            c.execute("UPDATE recordings SET progress = MIN(COALESCE(progress, 0) * COALESCE(duration, 0) / ?, 0.99), "
+                      "duration = ? WHERE id=? AND COALESCE(duration, 0) < ?", (have, have, rid, have))
 
 
 def pcm_seconds(rid):
@@ -904,9 +924,10 @@ def pcm_seconds(rid):
         return 0.0
 
 
-def pcm_from(rid, start):
+def pcm_from(rid, start, end=None):
     import numpy as np
-    a = np.fromfile(live_pcm(rid), dtype="<i2", offset=int(start * LIVE_RATE) * 2)
+    count = -1 if end is None else max(0, int(end * LIVE_RATE) - int(start * LIVE_RATE))
+    a = np.fromfile(live_pcm(rid), dtype="<i2", count=count, offset=int(start * LIVE_RATE) * 2)
     return a.astype(np.float32) / 32768.0
 
 
@@ -937,14 +958,19 @@ def live_transcribe(rid, rec):
     update(rid, status="processing")
     behind = 0
     while rid not in _cancel and rid not in _stop:
-        done, have = ended.is_set(), pcm_seconds(rid)
-        if done and have - at <= 0.05:
+        done, real = ended.is_set(), pcm_seconds(rid)
+        if done and real - at <= 0.05:
             break
-        if not done and have - at < LIVE_MIN_TAIL:
+        if not done and real - at < LIVE_MIN_TAIL:
             time.sleep(LIVE_POLL)
             continue
+        # one pass reads at most LIVE_WINDOW: `have` is where this pass's sound ends, and `last` says
+        # it is the end of a recording that has stopped
+        have = min(real, at + LIVE_WINDOW)
+        capped = have < real
+        last = done and not capped
         segments, info = model.transcribe(
-            pcm_from(rid, at), language=asked or pinned, beam_size=5,
+            pcm_from(rid, at, have), language=asked or pinned, beam_size=5,
             vad_filter=True, vad_parameters=dict(min_silence_duration_ms=500),
             initial_prompt=live_prompt(rid),
         )
@@ -956,8 +982,10 @@ def live_transcribe(rid, rec):
         # be cut mid-word: a pass that ended in silence has nothing cut. A line that keeps running to
         # the end is let through once the window grows past LIVE_MAX_TAIL, or it would be held for
         # ever and every pass would transcribe it again.
+        # A window cut at LIVE_WINDOW always holds a line running to its edge: the sound goes on, and
+        # the next pass starts at that line, so it cannot be held for ever.
         tail = have - at
-        hold = bool(found) and not done and at + found[-1].end > have - LIVE_EDGE and tail < LIVE_MAX_TAIL
+        hold = bool(found) and not last and at + found[-1].end > have - LIVE_EDGE and (capped or tail < LIVE_MAX_TAIL)
         keep = found[:-1] if hold else found
         with db() as c:
             for seg in keep:
@@ -965,8 +993,10 @@ def live_transcribe(rid, rec):
                           (rid, written, seg.start + at, seg.end + at, seg.text.strip()))
                 written += 1
             if hold:
-                at += keep[-1].end if keep else 0  # the held line is read again, with its ending
-            elif done:
+                # the held line is read again, with its ending; held alone, the next pass starts where
+                # it starts, or a capped window would be read again unchanged for ever
+                at += keep[-1].end if keep else max(0.0, found[-1].start - 0.2)
+            elif last:
                 # the recording is over and this window was the last of it: whatever the pass made
                 # of the final seconds is what there is, and without this the loop reads a tail that
                 # yields nothing for ever
@@ -980,8 +1010,10 @@ def live_transcribe(rid, rec):
             # Never 100% from here. `at` is how far the sound has been READ, and it reaches the
             # end while the pass over the last window is still running: a bar that filled would say
             # the transcript is finished minutes before its last lines are written. Only `done` is 1.
-            c.execute("UPDATE recordings SET duration=?, progress=? WHERE id=?",
-                      (have, min(at / have, 0.99) if have else 0, rid))
+            # the length is the sound there is now, never the window this pass read (live_length)
+            length = max(pcm_seconds(rid), have)
+            c.execute("UPDATE recordings SET duration=MAX(COALESCE(duration, 0), ?), progress=? WHERE id=?",
+                      (length, min(at / length, 0.99) if length else 0, rid))
         # falling behind while the meeting is still on means the machine is losing the call, which
         # matters more than the transcript: keep every line written and leave the rest for later
         if not done and have - at > LIVE_BEHIND:
