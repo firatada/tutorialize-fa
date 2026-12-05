@@ -95,7 +95,6 @@ LIVE_MAX_TAIL = 60        # a line still running at the end of this much sound i
 LIVE_OVERLAP = 2          # seconds kept back when a pass found no speech at all
 LIVE_POLL = 2.0           # how often the transcriber looks for more sound
 LIVE_EDGE = 1.0           # a line ending this close to the end of the sound may be cut mid-word
-LIVE_BEHIND = 180         # falling this far behind twice over: leave the machine to the meeting
 LIVE_IDLE = 180           # no chunk for this long: the recorder is gone, close the recording
 LIVE_CHECK = 15           # how often that is looked for
 LIVE_WINDOW = 300         # seconds of sound one pass reads at most: a transcript behind the meeting
@@ -956,7 +955,6 @@ def live_transcribe(rid, rec):
         written, at = c.execute('SELECT COUNT(*), COALESCE(MAX("end"), 0) FROM segments '
                                 'WHERE recording_id=?', (rid,)).fetchone()
     update(rid, status="processing")
-    behind = 0
     while rid not in _cancel and rid not in _stop:
         done, real = ended.is_set(), pcm_seconds(rid)
         if done and real - at <= 0.05:
@@ -1010,19 +1008,15 @@ def live_transcribe(rid, rec):
             # Never 100% from here. `at` is how far the sound has been READ, and it reaches the
             # end while the pass over the last window is still running: a bar that filled would say
             # the transcript is finished minutes before its last lines are written. Only `done` is 1.
-            # the length is the sound there is now, never the window this pass read (live_length)
-            length = max(pcm_seconds(rid), have)
-            c.execute("UPDATE recordings SET duration=MAX(COALESCE(duration, 0), ?), progress=? WHERE id=?",
-                      (length, min(at / length, 0.99) if length else 0, rid))
-        # falling behind while the meeting is still on means the machine is losing the call, which
-        # matters more than the transcript: keep every line written and leave the rest for later
-        if not done and have - at > LIVE_BEHIND:
-            behind += 1
-            if behind > 1:
-                update(rid, incident="behind")
-                _stop.add(rid)
-        else:
-            behind = 0
+            # The length is never the transcriber's to write: the recorder's own length at Stop, and the
+            # sound as it arrives before that (live_length). Written here, it was the length a pass had
+            # started on, and the last pass of 2026-12-04 put 1 h 26 min over the 2 h 6 min the recorder
+            # had sent. The share is of whichever length is larger.
+            c.execute("UPDATE recordings SET progress = MIN(? * 1.0 / MAX(COALESCE(duration, 0), ?), 0.99) WHERE id=?",
+                      (at, max(pcm_seconds(rid), have, 0.001), rid))
+        # Falling behind never stops it (owner, 2026-12-05: go on while the recording is not harmed).
+        # The recorder runs in the tray's own process; the 2026-12-04 meeting was recorded whole with
+        # its transcript 46 min behind.
     # the decoder is no longer wanted; `_live` is left alone, because whether the RECORDING is still
     # being written is the recorder's business and not the transcriber's: stopping the transcript
     # must never stop the recording

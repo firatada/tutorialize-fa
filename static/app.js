@@ -1880,7 +1880,8 @@ function progressText(rec) {
   // ends: the percentage can stand still for minutes with the last stretch still inside the model.
   // So the line says where the written transcript reaches, which is what the reader is waiting on.
   if (rec.live_transcribe && rec.written) {
-    const upTo = `transcript written to ${fmtDuration(rec.written)}`;
+    // "of" the whole length: the written end alone (1:26:30) was read as the meeting's length (owner, 2026-12-05)
+    const upTo = `transcript written to ${fmtDuration(rec.written)}${rec.duration ? ` of ${fmtDuration(rec.duration)}` : ''}`;
     return stillWriting(rec)
       ? `All the sound has been read · the last stretch is still being written · ${upTo}`
       : `${text} · ${upTo}`;
