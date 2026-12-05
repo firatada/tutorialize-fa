@@ -47,7 +47,7 @@ transcript, settings that fold once set. The browser page's recorder was removed
 
 ## Work in flight / exact next step
 Nothing in flight. Commits after release 0.1.4 are local only, not pushed; they reach customers with
-the next release, which waits for the owner's word. Offered, not yet answered: proposing the
-see-through panel technique for mindmap desktop-apps.md. The panel is no longer always on top (2026-12-03: it stood over what was being
+the next release, which waits for the owner's word. The see-through panel technique is in
+mindmap desktop-apps.md "A web view that changes height". The panel is no longer always on top (2026-12-03: it stood over what was being
 filmed), so its overlap with the Agent Panel is gone. Hiding it from recordings was tried and dropped
 (drawn black, trials.md). Other open items are in memory.md "Open questions".
