@@ -364,6 +364,7 @@ class Panel:
         self.zoom = 1.0      # below 1 when the screen is too short for the page: it is scaled, never cut
         self.rect = None     # where it was last put, so an unchanged fit moves nothing
         self.solid = None    # device px from the window's top to the highest thing the page draws
+        self.front = False   # the panel was the window in front when last looked at (note_front)
         self.want_show = "--show" in sys.argv
 
     def ready(self, win):
@@ -451,7 +452,7 @@ class Panel:
         # and the tray froze (2026-12-03). Invoke lets the GIL go while it waits.
         self.to_front()
         user32.SetForegroundWindow(self.hwnd)
-        self.shown = True
+        self.shown = self.front = True
 
     def to_front(self):
         from System import Func, Type
@@ -476,7 +477,25 @@ class Panel:
             pass
 
     def toggle(self):
-        self.hide() if self.shown else self.show()
+        """A click on the icon closes the panel only when it is the window in front. Shown but behind
+        other windows (it is never kept on top), the click brings it forward: closing it there changed
+        nothing on screen, and a second click was needed to see it (owner, 2026-12-05)."""
+        try:
+            self.hide() if self.shown and self.front else self.show()
+        except Exception as e:  # on its own thread an error would vanish, and the click with it
+            log(f"panel toggle: {e!r}")
+
+    def note_front(self):
+        """Whether the panel is the window in front, the taskbar aside: a click on the icon puts the
+        taskbar in front before the click arrives."""
+        fg = user32.GetForegroundWindow()
+        if fg == self.hwnd:
+            self.front = True
+        elif fg:
+            name = ctypes.create_unicode_buffer(64)
+            user32.GetClassNameW(fg, name, 64)
+            if name.value not in ("Shell_TrayWnd", "Shell_SecondaryTrayWnd", "NotifyIconOverflowWindow"):
+                self.front = False
 
     def pass_clicks(self):
         """Clicks reach the panel only where the page draws something (the panel, a list opened above
@@ -488,6 +507,7 @@ class Panel:
             time.sleep(0.04)
             if not (self.shown and self.hwnd and self.rect):
                 continue
+            self.note_front()
             pt = W.POINT()
             user32.GetCursorPos(ctypes.byref(pt))
             x, y, w, h = self.rect
