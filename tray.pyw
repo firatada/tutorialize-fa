@@ -91,6 +91,7 @@ CHECK_EVENT = "Local\\VoiceToText.Tray.CheckUpdates"  # release.py sets it: look
 NIN_BALLOONUSERCLICK = 0x0405  # what the icon is told when its notification is clicked
 UPDATE_FIRST = 60       # seconds after start before the first look for an update
 UPDATE_EVERY = 6 * 3600  # seconds between looks (updater.py; never without <install>\update-from.txt)
+BLINK_EVERY = 0.6        # seconds the update dot stays lit, then dark (a 1.2 s blink)
 
 DATA.mkdir(exist_ok=True)
 MEETING_DIR.mkdir(exist_ok=True)
@@ -726,10 +727,29 @@ def main():
         badge = bool(update)
         if badge:
             tip += f" · version {update['version']} is ready"
-        if icon and painted[0] != (state, tip, badge):
-            painted[0] = (state, tip, badge)
-            icon.icon, icon.title = draw(state, badge), tip
-            icon.update_menu()
+        # the dot blinks until the update is installed (owner, 2026-12-05); it stands still while a
+        # recording runs (the update waits for it), while installing, and when Windows' animations are off
+        lit = badge and (blink[0] or state == "recording" or bool(CTX.get("updating")) or not animations())
+        if icon and painted[0] != (state, tip, lit):
+            changed = not painted[0] or painted[0][:2] != (state, tip)
+            painted[0] = (state, tip, lit)
+            icon.icon, icon.title = draw(state, lit), tip
+            if changed:  # a blink alone leaves the menu as it is
+                icon.update_menu()
+
+    blink = [True]
+
+    def animations():
+        on = W.BOOL(True)
+        user32.SystemParametersInfoW(0x1042, 0, ctypes.byref(on), 0)  # SPI_GETCLIENTAREAANIMATION
+        return bool(on.value)
+
+    def blink_badge():
+        while True:
+            time.sleep(BLINK_EVERY)
+            if update or not blink[0]:
+                blink[0] = not blink[0] if update else True
+                repaint()
 
     def show(icon, state):
         rec.state = state
@@ -964,6 +984,7 @@ def main():
         threading.Thread(target=follow_meeting, daemon=True).start()
         threading.Thread(target=wait_quit, daemon=True).start()
         threading.Thread(target=look_for_updates, daemon=True).start()
+        threading.Thread(target=blink_badge, daemon=True).start()
         if not webview:
             icon.notify("Click the icon and choose Record Workday to begin.", "Voice to Text recorder is ready")
 

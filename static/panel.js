@@ -533,6 +533,7 @@ async function startUpdate() {
   poll();  // the tray's own state now: working, or gone (the development folder's preview)
 }
 
+const UPDATE_BLINK_MS = 1200; // panel.css .p-update's blink, in step with the tray icon's dot (tray.pyw BLINK_EVERY)
 function updateNotice() {
   const u = tray?.update;
   if (!u) return null;
@@ -546,6 +547,8 @@ function updateNotice() {
       el('span', {}, working ? 'The app closes and opens again by itself. Your recordings stay as they are.'
         : 'Update now · reopens by itself in a minute'),
       why ? el('span', { class: 'p-update-why', role: 'alert' }, why) : null));
+  // it is drawn again on every change of state: the blink keeps to the clock, so it never starts over
+  b.style.animationDelay = `-${Date.now() % UPDATE_BLINK_MS}ms`;
   return b;
 }
 
