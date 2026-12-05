@@ -627,3 +627,10 @@ line, one place; a change rewrites the line it replaces.
 - Tried: the one-line installer as a secret gist holding the fine-grained read-only key, so only people with the link could install from the then-private repo.
 - Result: GitHub revoked the key within seconds of the gist being created (mail "GitHub Personal Access Token found in gist"); the next API call answered 401. Secret gists are scanned like public ones. The gist was deleted, the key dropped from `.env`, and the owner made the repo public so nothing needs a key.
 - Verified 2026-12-04: a 0.1.2 scratch install from the package (79 s with pywebview) opened its own server and the panel loaded `/panel` from it; before the `..\app` line in `._pth` its tray died on `import updater`.
+
+## 2026-12-05: the panel blinked at every press (fixed by a see-through window)
+- Cause: `Panel.fit` resized the window to the page with `SetWindowPos` on every height change (and every frame of an animation, through the ResizeObserver); the window stands on the taskbar, so its top edge moved and WebView2 drew one frame of the old picture shifted.
+- Tried: pywebview `transparent=True` on a frameless test window: the empty part showed grey and `WindowFromPoint` above the box returned the test window (clicks caught).
+- Tried: WinForms `TransparencyKey` = `BackColor` = (1, 2, 3) and WebView2 `DefaultBackgroundColor` transparent, set through `form.Invoke`: the empty part showed the desktop, but in the real panel clicks there were still caught by WebView2's child window.
+- Kept: the colour key plus `WS_EX_TRANSPARENT` switched every 40 ms by the pointer's position against the highest drawn point the page reports (`Api.solid`). Measured: Change, Audio only, Screen + audio, Done each recorded 9 to 11 frames over 0.5 s with one window rectangle (1548, 12, 1908, 1028) throughout; a click 100 px from the window's top landed on the window under it, one inside the panel on the panel.
+- Trap: `BrowserView.instances` has no form for the window for a moment after `FindWindowW` finds it; wait for it.

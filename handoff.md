@@ -29,6 +29,11 @@ transcript, settings that fold once set. The browser page's recorder was removed
 - 2026-12-02: names fixed: workday recorder / meeting recorder. The meeting recorder moves into the
   tray as a custom HTML panel; one tab's sound alone is given up; the browser recorder and its reload
   recovery are removed (mindmap voice-to-text.md "Meetings are recorded from the tray").
+- 2026-12-04/05: update alert (tray badge, notification, panel notice, one click installs); release
+  0.1.4 published; the owner's dev folder previews alerts (`data/update-preview.txt`); the meeting
+  recorder takes every active output's sound, not only the selected one (memory.md, memory/meeting.md).
+- 2026-12-05: the panel window is fixed at the work area's height and see-through above the panel,
+  never resized: resizing made it blink at every press (memory/meeting.md "Placement", trials.md).
 
 ## Abandoned approaches
 - Opening the tray's menu from a test script: Windows refuses the foreground without a real click
@@ -37,8 +42,12 @@ transcript, settings that fold once set. The browser page's recorder was removed
   (mindmap screen-capture.md "Filming a screen natively").
 - Showing the panel by `SetWindowPos` alone (white WebView2) and `ShowInTaskbar=False` after creation
   (WebView2 aborts) (mindmap desktop-apps.md "pywebview traps").
+- pywebview's `transparent=True` for the see-through panel: grey and caught clicks here (trials.md
+  2026-12-05).
 
 ## Work in flight / exact next step
-Nothing in flight. The panel is no longer always on top (2026-12-03: it stood over what was being
+Nothing in flight. Commits after release 0.1.4 are local only, not pushed; they reach customers with
+the next release, which waits for the owner's word. Offered, not yet answered: proposing the
+see-through panel technique for mindmap desktop-apps.md. The panel is no longer always on top (2026-12-03: it stood over what was being
 filmed), so its overlap with the Agent Panel is gone. Hiding it from recordings was tried and dropped
 (drawn black, trials.md). Other open items are in memory.md "Open questions".
