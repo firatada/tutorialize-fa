@@ -32,7 +32,9 @@ body.panel-page::before { display: none; }
 .p-summary .btn { flex: none; }
 
 /* the settings are the summary's box opened: the same frame, so the change is seen to happen inside it */
-.p-settings { display: grid; gap: .6rem; padding: .6rem; border: 1px solid var(--glass-edge);
+/* a column of flex, not grid: a row that closes takes the gap above it with it through a negative
+   margin, which a grid track ignores (the gap then jumped at the end) */
+.p-settings { display: flex; flex-direction: column; gap: .6rem; padding: .6rem; border: 1px solid var(--glass-edge);
   border-radius: var(--radius-card); background: var(--surface-2); }
 .p-settings .seg { display: flex; }
 .p-settings .seg .seg-btn { flex: 1; }

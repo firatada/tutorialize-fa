@@ -323,23 +323,71 @@ function languagePick(value, onpick) {
 // one line: the label on the left, its control on the right
 const row = (label, control) => el('div', { class: 'p-row' }, el('span', { class: 'p-row-label' }, label), control);
 
+function captureRow(groups, c) {
+  const r = row('Capture', pick('What to capture', groups,
+    c.target.kind === 'window' ? `w:${c.target.hwnd}` : `m:${c.target.idx}`, v => {
+      const [k, n] = v.split(':');
+      const w = devices.windows.find(x => x.hwnd === Number(n));
+      prefs.target = k === 'w' ? { kind: 'window', hwnd: Number(n), title: w?.title, what: w?.kind } : { kind: 'monitor', idx: Number(n) };
+      savePrefs();
+      api()?.highlight(prefs.target);  // what was picked comes forward, framed for a moment
+      render();
+    }));
+  r.dataset.row = 'capture';
+  return r;
+}
+
+/* Audio only takes the Capture row away and Screen + audio brings it back, in place: the row closes
+   (fading, its height and the gap above it going to nothing) or grows open, and the rows under it glide
+   (owner, 2026-12-05; design.md, "What opens, appears, leaves or moves is animated"). Swapped in one
+   frame it read as another screen. The window holds the taller of the two heights meanwhile, as the
+   settings' fold does, and is sized again after. */
+const ROW_OPEN_MS = 200, ROW_SHUT_MS = 150;
+function switchMode(v) {
+  if (v === choice.mode) return;
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const gone = { height: '0px', opacity: 0, marginTop: '-.6rem' };
+  const cap = document.querySelector('[data-row="capture"]');
+  if (v === 'audio' && cap && !still) {
+    for (const b of cap.parentElement.querySelectorAll('.seg[aria-label="Record"] .seg-btn')) {
+      b.setAttribute('aria-pressed', String(b.textContent === 'Audio only'));  // the press shows at once
+    }
+    foldHeight = $('panel').offsetHeight;
+    fit();
+    cap.style.overflow = 'hidden';
+    cap.animate([{ height: `${cap.offsetHeight}px`, opacity: 1, marginTop: '0px' }, gone],
+      { duration: ROW_SHUT_MS, easing: FOLD_EASE, fill: 'forwards' }).finished.then(() => {
+      choice.mode = v;
+      render();
+      foldHeight = null;
+      fit();
+    });
+    return;
+  }
+  choice.mode = v;
+  render();
+  const now = document.querySelector('[data-row="capture"]');
+  if (!now || still) return;
+  foldHeight = $('panel').offsetHeight;
+  fit();
+  now.style.overflow = 'hidden';
+  now.animate([gone, { height: `${now.offsetHeight}px`, opacity: 1, marginTop: '0px' }],
+    { duration: ROW_OPEN_MS, easing: FOLD_EASE }).finished.then(() => {
+    now.style.overflow = '';
+    foldHeight = null;
+    fit();
+  });
+}
+
 function settings() {
   const c = cfgNow();
   const rows = [];
   rows.push(row('Record', seg('Record', [['screen', 'Screen + audio'], ['audio', 'Audio only']], choice.mode,
-    v => { choice.mode = v; render(); })));
+    switchMode)));
   if (choice.mode === 'screen') {
     const groups = [['Screens', devices.screens.map(x => [`m:${x.idx}`, x.label])]];
     if (devices.windows.length) groups.push(['One window', devices.windows.map(w => [`w:${w.hwnd}`, w.title, null, w.kind])]);
-    rows.push(row('Capture', pick('What to capture', groups,
-      c.target.kind === 'window' ? `w:${c.target.hwnd}` : `m:${c.target.idx}`, v => {
-        const [k, n] = v.split(':');
-        const w = devices.windows.find(x => x.hwnd === Number(n));
-        prefs.target = k === 'w' ? { kind: 'window', hwnd: Number(n), title: w?.title, what: w?.kind } : { kind: 'monitor', idx: Number(n) };
-        savePrefs();
-        api()?.highlight(prefs.target);  // what was picked comes forward, framed for a moment
-        render();
-      })));
+    rows.push(captureRow(groups, c));
   }
   if (devices.mics.length > 1) {
     const opts = [['', `Same device as the sound (${devices.mic || 'none'})`, 'Same device as the sound'],
