@@ -2,7 +2,7 @@ Parent: [`CLAUDE.md`](./CLAUDE.md) — operational reference for Voice to Text, 
 
 ## Scope
 **Owns:** what is true now and changes when this project's code changes: how to run it, files, data model, behaviour, settings, gotchas, open questions.
-**Does NOT own:** the history of how it got here (attempts, measurements, verifications: [`trials.md`](./trials.md)); reusable speech-to-text, browser-media and job knowledge and the reasons behind local STT (mindmap: `speech-to-text.md`, `browser-media.md`, `background-jobs.md`, `jarvis.md`, `windows-env.md`); the product view (`voice-to-text.md`); cross-project UI rules (`design.md`, `inline-editing.md`, `audio-player.md`, `video-player.md`, `tooltip.md`, `waiting.md`), all in `C:\Users\firat\mindmap\`. The old long-form file and its line-by-line mapping are in `archive/memory_migration/`.
+**Does NOT own:** the history of how it got here (attempts, measurements, verifications: [`trials.md`](./trials.md)); reusable speech-to-text, browser-media and job knowledge and the reasons behind local STT (mindmap: `speech-to-text.md`, `browser-media.md`, `background-jobs.md`, `jarvis.md`, `windows-env.md`); the product view (`voice-to-text.md`); cross-project UI rules (`design.md`, `inline-editing.md`, `audio-player.md`, `video-player.md`, `tooltip.md`, `waiting.md`), all in `C:\Users\firat\mindmap\`.
 
 ## What it is
 - Drop an audio or video file in the browser, or record a meeting from the tray's recorder panel (microphone and/or this computer's sound, optionally the screen); faster-whisper transcribes it locally (CPU, int8), speakers are labelled locally, every recording and transcript is kept in a history, export per recording as `.md`, and a recording can be turned into a readable tutorial page.
