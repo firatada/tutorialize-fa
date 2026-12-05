@@ -86,6 +86,7 @@ MEETING_SAVE_WAIT = 600  # seconds a stopped meeting gets to hand its file to th
 PANEL_TITLE = "Voice to Text Recorder"
 PANEL_CSS_W = 360        # the page's width (panel.css .panel), in CSS px
 PANEL_GAP = 12           # CSS px between the panel and the screen's edge
+PANEL_KEY = (1, 2, 3)    # the see-through colour: never used by the page (Panel.see_through)
 CHECK_EVENT = "Local\\VoiceToText.Tray.CheckUpdates"  # release.py sets it: look for an update now
 NIN_BALLOONUSERCLICK = 0x0405  # what the icon is told when its notification is clicked
 UPDATE_FIRST = 60       # seconds after start before the first look for an update
@@ -361,6 +362,7 @@ class Panel:
         self.dpr = 1.0
         self.zoom = 1.0      # below 1 when the screen is too short for the page: it is scaled, never cut
         self.rect = None     # where it was last put, so an unchanged fit moves nothing
+        self.solid = None    # device px from the window's top to the highest thing the page draws
         self.want_show = "--show" in sys.argv
 
     def ready(self, win):
@@ -375,20 +377,49 @@ class Panel:
         if not self.hwnd:
             log("panel window not found")
             return
+        self.see_through()
+        threading.Thread(target=self.pass_clicks, daemon=True).start()
         if self.want_show:
             self.show()
 
+    def see_through(self):
+        """The window is as tall as the work area and never resized; what the page leaves empty above
+        the panel is see-through and lets clicks through (a colour key: WebView2 draws an empty page in
+        the form's colour, and Windows leaves out every pixel of that colour). Resized to the page on
+        every change, the window's top edge moved and WebView2 drew one frame of the old picture
+        shifted: the panel blinked at every press (owner, 2026-12-05). pywebview's own `transparent`
+        left the empty part grey and catching clicks here."""
+        from System import Func, Type
+        from System.Drawing import Color
+        from webview.platforms.winforms import BrowserView
+        for _ in range(100):  # pywebview registers the form a moment after the window exists
+            form = BrowserView.instances.get(self.win.uid)
+            if form and getattr(form, "browser", None):
+                break
+            time.sleep(0.1)
+        else:
+            log("panel: no form to make see-through")
+            return
+
+        def key():
+            form.BackColor = form.TransparencyKey = Color.FromArgb(255, *PANEL_KEY)
+            form.browser.webview.DefaultBackgroundColor = Color.Transparent
+        try:
+            form.Invoke(Func[Type](key))
+        except Exception as e:
+            log(f"panel not made see-through: {e!r}")
+
     def place(self):
-        """The page's own size as drawn (its CSS size times the scale it is drawn at), in the corner of
-        the work area; when the work area is shorter, the whole of it scaled down to fit."""
+        """The whole height of the work area in its corner, the page's width wide; when the work area
+        is shorter than the page, the whole of it scaled down to fit."""
         work = W.RECT()
         user32.SystemParametersInfoW(0x30, 0, ctypes.byref(work), 0)  # SPI_GETWORKAREA: the taskbar's screen
         gap = round(PANEL_GAP * self.dpr)
         need = self.css_h * self.dpr
         room = work.bottom - work.top - 2 * gap
         self.zoom = min(1.0, room / need) if need > 0 else 1.0
-        w, h = round(PANEL_CSS_W * self.dpr * self.zoom), round(need * self.zoom)
-        return work.right - w - gap, work.bottom - h - gap, w, h
+        w = round(PANEL_CSS_W * self.dpr * self.zoom)
+        return work.right - w - gap, work.top + gap, w, room
 
     def show(self):
         if not self.hwnd:
@@ -445,6 +476,30 @@ class Panel:
 
     def toggle(self):
         self.hide() if self.shown else self.show()
+
+    def pass_clicks(self):
+        """Clicks reach the panel only where the page draws something (the panel, a list opened above
+        it): elsewhere in this tall see-through window the window lets them through to what is under
+        it (WS_EX_TRANSPARENT, switched as the pointer moves). The colour key alone hides the empty
+        part but WebView2's window still caught the clicks there."""
+        through = None
+        while True:
+            time.sleep(0.04)
+            if not (self.shown and self.hwnd and self.rect):
+                continue
+            pt = W.POINT()
+            user32.GetCursorPos(ctypes.byref(pt))
+            x, y, w, h = self.rect
+            top = y + (self.solid if self.solid is not None else h - self.css_h * self.dpr * self.zoom)
+            want = not (x <= pt.x < x + w and top <= pt.y < y + h)
+            if want != through:
+                ex = user32.GetWindowLongW(self.hwnd, -20)
+                user32.SetWindowLongW(self.hwnd, -20, ex | 0x20 if want else ex & ~0x20)
+                through = want
+
+    def set_solid(self, css_top, dpr):
+        """The page's highest drawn point, in CSS px from the window's top."""
+        self.solid = max(0.0, float(css_top)) * (float(dpr) or 1.0)
 
     def fit(self, css_h, dpr):
         """The page measured itself: the window takes its height, its bottom kept where it was."""
@@ -608,6 +663,9 @@ class Api:
 
     def fit(self, css_h, dpr):
         return CTX["panel"].fit(css_h, dpr)
+
+    def solid(self, css_top, dpr):
+        CTX["panel"].set_solid(css_top, dpr)
 
     def log(self, text):
         log(f"panel: {str(text)[:500]}")  # the page's own errors: WebView2 has no console here
@@ -919,7 +977,8 @@ def main():
         ensure_server(wait=30)  # the panel is the app's page: the app has to be up to draw it
         window = webview.create_window(PANEL_TITLE, url=URL + "/panel", js_api=Api(), width=PANEL_CSS_W,
                                        height=480, min_size=(0, 0), frameless=True, easy_drag=False,
-                                       hidden=True, on_top=False, shadow=True, background_color="#FFFFFF")
+                                       hidden=True, on_top=False, shadow=False, background_color="#FFFFFF")
+        # no window shadow: it would be drawn round the whole see-through window; the page draws its own edge
         CTX["window"] = window
         webview.start(panel.ready, window, gui="edgechromium", private_mode=True)
         icon.stop()

@@ -1,11 +1,15 @@
 /* The tray's panel: the app's own controls (style.css) in a window beside the clock. Only what a
    small window needs beyond them lives here. The window is sized from this page's own height. */
 html { scrollbar-gutter: auto; }
-html, body.panel-page { background: var(--surface); overflow: hidden; }
+/* the window is as tall as the screen and see-through (tray.pyw, Panel.see_through): only .panel is
+   drawn, with its own edge, since a window shadow would go round the whole window. No soft shadow
+   either: its half-clear pixels would be blended with the see-through colour and show dark. */
+html, body.panel-page { background: transparent; overflow: hidden; }
 /* the page stands on the window's bottom edge, as the window stands on the taskbar: what grows, grows up */
 body.panel-page { height: 100vh; display: flex; flex-direction: column; justify-content: flex-end; }
 body.panel-page::before { display: none; }
 .panel { flex: none; width: 360px; display: grid; grid-template-columns: minmax(0, 1fr); gap: .6rem; padding: .7rem .8rem .55rem;
+  background: var(--surface); border: 1px solid var(--border-strong, var(--border)); border-radius: var(--radius-card);
   /* on a screen too short for it, the whole panel is scaled down (tray.pyw's fit), never cut */
   transform: scale(var(--fit, 1)); transform-origin: 0 100%; }
 

@@ -221,6 +221,7 @@ function closeList(refocus = true) {
   menu.remove();
   trigger.setAttribute('aria-expanded', 'false');
   if (refocus) trigger.focus();
+  reportSolid();
 }
 function pick(label, groups, value, onpick) {
   const all = groups.flatMap(([, opts]) => opts);
@@ -288,6 +289,7 @@ function pick(label, groups, value, onpick) {
     trigger.setAttribute('aria-expanded', 'true');
     draw();
     place(menu, trigger);
+    reportSolid();
     (find || menu).focus();
     if (!find) menu.tabIndex = -1, menu.focus();
   };
@@ -659,6 +661,17 @@ async function fit() {
   const z = await api().fit(foldHeight ?? $('panel').offsetHeight, devicePixelRatio);
   const scale = typeof z === 'number' && z > 0 && z < 1 ? z : 1;
   document.documentElement.style.setProperty('--fit', scale);
+  reportSolid();
+}
+
+/* The window is as tall as the screen and see-through above the panel; the tray lets clicks through
+   everywhere above the highest thing drawn: the panel, or a list opened above it. */
+let solidAt = null;
+function reportSolid() {
+  const tops = [$('panel').getBoundingClientRect().top];
+  if (openList) tops.push(openList.menu.getBoundingClientRect().top);
+  const top = Math.floor(Math.min(...tops));
+  if (top !== solidAt) { solidAt = top; api()?.solid(top, devicePixelRatio); }
 }
 
 // ---------------------------------------------------------------------------------------------
