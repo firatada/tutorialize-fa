@@ -34,6 +34,11 @@ transcript, settings that fold once set. The browser page's recorder was removed
   recorder takes every active output's sound, not only the selected one (memory.md, memory/meeting.md).
 - 2026-12-05: the panel window is fixed at the work area's height and see-through above the panel,
   never resized: resizing made it blink at every press (memory/meeting.md "Placement", trials.md).
+- 2026-12-05: live transcript passes read at most 300 s and never write the length; the card reads
+  "transcript written to X of <length>" (memory.md, trials.md).
+- 2026-12-06: the panel is on top from opening until the first press outside it, then an ordinary
+  window: brought forward once, the Field Agents window covered it and took its clicks
+  (memory/meeting.md, trials.md).
 
 ## Abandoned approaches
 - Opening the tray's menu from a test script: Windows refuses the foreground without a real click
@@ -48,6 +53,7 @@ transcript, settings that fold once set. The browser page's recorder was removed
 ## Work in flight / exact next step
 Nothing in flight. Commits after release 0.1.4 are local only, not pushed; they reach customers with
 the next release, which waits for the owner's word. The see-through panel technique is in
-mindmap desktop-apps.md "A web view that changes height". The panel is no longer always on top (2026-12-03: it stood over what was being
-filmed), so its overlap with the Agent Panel is gone. Hiding it from recordings was tried and dropped
-(drawn black, trials.md). Other open items are in memory.md "Open questions".
+mindmap desktop-apps.md "A web view that changes height". The panel is on top only until the first press outside it (2026-12-06), never for good (2026-12-03: it
+stood over what was being filmed). Hiding it from recordings was tried and dropped
+(drawn black, trials.md). Other open items are in memory.md "Open questions". Unanswered: whether to check and remove the 591 MB
+leftover `data/meeting/Meeting 2026-12-04 22-10.webm` (never delete it unchecked).
