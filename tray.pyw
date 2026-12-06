@@ -365,6 +365,7 @@ class Panel:
         self.rect = None     # where it was last put, so an unchanged fit moves nothing
         self.solid = None    # device px from the window's top to the highest thing the page draws
         self.front = False   # the panel was the window in front when last looked at (note_front)
+        self.on_top = False  # kept above every window, from show() to the first click outside it
         self.want_show = "--show" in sys.argv
 
     def ready(self, win):
@@ -444,28 +445,29 @@ class Panel:
             user32.ShowWindow(self.hwnd, 0)  # the style is read when the window is shown, so hidden first
             user32.SetWindowLongW(self.hwnd, -20, (ex | 0x80) & ~0x40000)  # WS_EX_TOOLWINDOW, not APPWINDOW
             user32.ShowWindow(self.hwnd, 5)  # SW_SHOW: WinForms reads this one and knows it is visible
-        # brought to the front once, never kept on top: a panel always on top stood over whatever was
-        # being filmed (owner, 2026-12-03). Windows refuses the foreground to a show the app asked for
-        # (the tray was not clicked), so the front is reached by WinForms' TopMost on, then off.
-        # On the window's thread: pywebview's `win.on_top` sets it from this thread while holding the
-        # GIL, the window's thread (which must answer the SetWindowPos it sends) was waiting for the GIL,
-        # and the tray froze (2026-12-03). Invoke lets the GIL go while it waits.
-        self.to_front()
+        # On top from the moment it opens until the first click outside it (pass_clicks), then an
+        # ordinary window. Never on top for good: it stood over whatever was being filmed (owner,
+        # 2026-12-03). Never only brought forward once either: another window (the Field Agents panel)
+        # came over it, and a click on the panel went to that window (owner, 2026-12-06).
+        # WinForms' TopMost, set on the window's thread: pywebview's `win.on_top` sets it from this
+        # thread while holding the GIL, the window's thread (which must answer the SetWindowPos it
+        # sends) was waiting for the GIL, and the tray froze (2026-12-03). Invoke lets the GIL go.
+        self.set_top(True)
         user32.SetForegroundWindow(self.hwnd)
         self.shown = self.front = True
 
-    def to_front(self):
+    def set_top(self, on):
         from System import Func, Type
         from webview.platforms.winforms import BrowserView
         form = BrowserView.instances.get(self.win.uid)
         if not form:
             return
+        self.on_top = on
 
-        def flip():
-            form.TopMost = True
-            form.TopMost = False
+        def put():
+            form.TopMost = on
 
-        form.Invoke(Func[Type](flip))
+        form.Invoke(Func[Type](put))
 
     def hide(self):
         if self.win:
@@ -513,6 +515,15 @@ class Panel:
             x, y, w, h = self.rect
             top = y + (self.solid if self.solid is not None else h - self.css_h * self.dpr * self.zoom)
             want = not (x <= pt.x < x + w and top <= pt.y < y + h)
+            # a press outside the drawn part (either button down now) lets the panel go back among the
+            # other windows: the person has turned to something else. Only the "down now" bit: the
+            # "pressed since the last look" bit is shared with every other caller and dropped the panel
+            # at once after the very click that opened it.
+            if self.on_top and want and any(user32.GetAsyncKeyState(b) & 0x8000 for b in (0x01, 0x02)):
+                try:
+                    self.set_top(False)
+                except Exception as e:
+                    log(f"panel off top: {e!r}")
             if want != through:
                 ex = user32.GetWindowLongW(self.hwnd, -20)
                 user32.SetWindowLongW(self.hwnd, -20, ex | 0x20 if want else ex & ~0x20)
