@@ -91,6 +91,8 @@ CHECK_EVENT = "Local\\VoiceToText.Tray.CheckUpdates"  # release.py sets it: look
 NIN_BALLOONUSERCLICK = 0x0405  # what the icon is told when its notification is clicked
 UPDATE_FIRST = 60       # seconds after start before the first look for an update
 UPDATE_EVERY = 6 * 3600  # seconds between looks (updater.py; never without <install>\update-from.txt)
+UPDATE_SOON = 20         # after release.py says it published: look again this often until it is seen,
+UPDATE_SOON_FOR = 300    # for at most this long (GitHub's list did not have the release yet, 2026-12-06)
 BLINK_EVERY = 0.6        # seconds the update dot stays lit, then dark (a 1.2 s blink)
 
 DATA.mkdir(exist_ok=True)
@@ -973,7 +975,9 @@ def main():
                         f"The update to version {wanted} did not finish; this is still version "
                         f"{updater.current()}. Details: downloads\\update.log", "Updated" if ok else "Update not installed")
         check = W.HANDLE(kernel32.CreateEventW(None, False, False, CHECK_EVENT))  # auto-reset
-        kernel32.WaitForSingleObject(check, UPDATE_FIRST * 1000)
+        # release.py's word starts a few quick looks, not one: the look it woke at once found nothing,
+        # GitHub's list of releases had not yet caught up with the one just published (owner, 2026-12-06)
+        soon = time.time() + UPDATE_SOON_FOR if kernel32.WaitForSingleObject(check, UPDATE_FIRST * 1000) == 0 else 0
         told = None
         while True:
             try:
@@ -991,7 +995,9 @@ def main():
                 log(f"update {told} available")
                 icon.notify(f"Version {told} is ready. Click here, or the Voice to Text icon, to update.",
                             "Update available")
-            kernel32.WaitForSingleObject(check, UPDATE_EVERY * 1000)  # or at once, when release.py publishes
+            wait = UPDATE_SOON if not found and time.time() < soon else UPDATE_EVERY
+            if kernel32.WaitForSingleObject(check, wait * 1000) == 0:  # or at once, when release.py publishes
+                soon = time.time() + UPDATE_SOON_FOR
 
     def wait_show():
         ev = kernel32.CreateEventW(None, False, False, SHOW_EVENT)  # auto-reset: one show per set
