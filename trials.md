@@ -650,3 +650,6 @@ line, one place; a change rewrites the line it replaces.
 - Kept: `address.py` (next free port), one server to a data folder, and Open Website starting the app first. Measured: with a dummy server on 8765 the app took 8766 and the panel followed; a second `app.py` exited; with the app stopped, a real click showed "Opening…", started it and opened the page in 2.5 s.
 - Dropped: stopping whatever holds the port (it may be someone's own program); `win.load_url` to move the panel (pywebview's "loaded" mark did not come back, every later call hung 20 s: `location.replace` instead).
 - Seen once, not reproduced: a real click on Open Website 14 s after a tray start, with the app just stopped, did nothing.
+## 2026-12-07: "Saved … to meetings" but the file was not in the folder
+- The files were on disk ((2) to (6)); the Explorer window on `\\wsl.localhost\…\meetings` still listed the two older ones, though **Open folder** brought it forward. `Refresh()` showed all seven. `SHChangeNotify(UPDATEDIR)` changed nothing.
+- Kept: after a save, `refresh_explorer` refreshes the windows on that folder. Checked on a throwaway WSL folder: 0 files listed before, 1 after.

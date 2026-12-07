@@ -3369,6 +3369,17 @@ def openrouter_callback():
     return redirect("/?writer=openrouter-connected")
 
 
+def refresh_explorer(folder):
+    """F5 for the Explorer windows already showing this folder. On a WSL or other network path Windows
+    never tells Explorer that a file was added (SHChangeNotify changes nothing either), so a window left
+    open from an earlier save went on without the new file (owner, 2026-12-07)."""
+    script = ("(New-Object -ComObject Shell.Application).Windows() | "
+              "Where-Object { $_.Document.Folder.Self.Path -eq $env:VTT_FOLDER } | ForEach-Object { $_.Refresh() }")
+    subprocess.Popen(["powershell.exe", "-NoProfile", "-NonInteractive", "-Command", script],
+                     env={**os.environ, "VTT_FOLDER": str(folder)}, creationflags=subprocess.CREATE_NO_WINDOW,
+                     stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
 @app.post("/api/recordings/<int:rid>/save")
 def save_to_folder(rid):
     """Write the transcript, or a copy of the recording, into the chosen folder. The file is already
@@ -3387,6 +3398,7 @@ def save_to_folder(rid):
         data, name = export_markdown(rid)
         name = free_name(folder, *os.path.splitext(name))
         (folder / name).write_bytes(data)
+        refresh_explorer(folder)
         return {"saved": name, "folder": str(folder), "path": str(folder / name)}
     if not rec["file_name"]:
         abort(409, "There is no file")
@@ -3398,6 +3410,7 @@ def save_to_folder(rid):
         return {"already": twin.name, "folder": str(folder), "path": str(twin)}
     name = free_name(folder, *os.path.splitext(src.name))
     shutil.copy2(src, folder / name)
+    refresh_explorer(folder)
     return {"saved": name, "folder": str(folder), "path": str(folder / name)}
 
 
