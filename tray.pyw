@@ -35,13 +35,12 @@ import webbrowser
 from ctypes import wintypes as W
 from pathlib import Path
 
+import address
 import updater
 
 ROOT = Path(__file__).resolve().parent
 DATA = ROOT / "data"
 SESSIONS = DATA / "sessions"
-URL = "http://127.0.0.1:8765"
-PAGE = "http://tutorialize.localhost:8765"  # what the person sees in the browser; app.py PAGE_HOST
 MUTEX = "Local\\VoiceToText.Tray"
 STOP_EVENT = "Local\\VoiceToText.Capture.Stop"
 PAUSE_EVENT = "Local\\VoiceToText.Capture.Pause"
@@ -129,12 +128,7 @@ def python(windowless=True):
     return str(exe.with_name("pythonw.exe" if windowless else "python.exe"))
 
 
-def server_running():
-    try:
-        with urllib.request.urlopen(URL + "/api/health", timeout=1) as r:
-            return json.load(r).get("app") == "voice-to-text"
-    except Exception:
-        return False
+server_running = address.answering
 
 
 _starting = threading.Lock()  # setup and the panel both ask at once: one server, not two
@@ -168,7 +162,7 @@ def ensure_server(wait=0):
 def import_now():
     """Ask the app to take in the session just closed, and return what it took in."""
     try:
-        req = urllib.request.Request(URL + "/api/sessions/import", data=b"", method="POST")
+        req = urllib.request.Request(address.url() + "/api/sessions/import", data=b"", method="POST")
         with urllib.request.urlopen(req, timeout=30) as r:
             return json.load(r)
     except Exception as e:
@@ -187,7 +181,7 @@ def latest_session():
 def recording_of(folder):
     """The app's recording ({id, title}) for a session folder, or None while it is not taken in yet."""
     try:
-        with urllib.request.urlopen(URL + "/api/recordings", timeout=3) as r:
+        with urllib.request.urlopen(address.url() + "/api/recordings", timeout=3) as r:
             return next(({"id": x["id"], "title": x["title"]} for x in json.load(r)
                          if x.get("session_dir") == folder.name), None)
     except Exception:
@@ -365,6 +359,7 @@ class Panel:
         self.dpr = 1.0
         self.zoom = 1.0      # below 1 when the screen is too short for the page: it is scaled, never cut
         self.rect = None     # where it was last put, so an unchanged fit moves nothing
+        self.loaded = None   # the address the panel's page was loaded from
         self.solid = None    # device px from the window's top to the highest thing the page draws
         self.front = False   # the panel was the window in front when last looked at (note_front)
         self.on_top = False  # kept above every window, from show() to the first click outside it
@@ -434,7 +429,13 @@ class Panel:
             got = self.win.evaluate_js("[!!document.getElementById('panel'), !!window.panelReady, devicePixelRatio]")
             here, ready, self.dpr = got[0], got[1], float(got[2] or 1)
             if not here:
-                self.win.load_url(URL + "/panel")
+                self.loaded = address.url()
+                self.win.load_url(self.loaded + "/panel")
+            elif self.loaded != address.url():  # the app answers on another port now
+                # by the page itself: pywebview's load_url clears its "loaded" mark and it did not come
+                # back, so every later call into the page hung 20 s (2026-12-07)
+                self.loaded = address.url()
+                self.win.evaluate_js(f"location.replace('{self.loaded}/panel')")
             elif ready:
                 self.win.evaluate_js("panelShown()")
         except Exception as e:
@@ -689,8 +690,11 @@ class Api:
         CTX["actions"]["open_last"]()
 
     def open_recording(self, rid=None):
-        webbrowser.open(f"{PAGE}/#recording-{int(rid)}" if rid else PAGE)
+        if not ensure_server(wait=30):  # the app is started first, so the browser never meets a dead address
+            return False
+        webbrowser.open(f"{address.page()}/#recording-{int(rid)}" if rid else address.page())
         CTX["panel"].hide()
+        return True
 
     def hide(self):
         CTX["panel"].hide()
@@ -828,7 +832,7 @@ def main():
             if got:
                 last = got[-1]
                 if why is None:  # a person pressed Stop: show them what they recorded
-                    webbrowser.open(f"{PAGE}/#recording-{last['id']}")
+                    webbrowser.open(f"{address.page()}/#recording-{last['id']}")
                 icon.notify(f"{why + ' ' if why else ''}Saved as \"{last['title']}\". Its sound is in "
                             f"{short(DATA / 'recordings' / 'audio')}.", "Recording stopped")
             else:
@@ -844,7 +848,7 @@ def main():
             ensure_server(wait=30)
             folder = latest_session()
             found = recording_of(folder) if folder else None
-            webbrowser.open(f"{PAGE}/#recording-{found['id']}" if found else PAGE)
+            webbrowser.open(f"{address.page()}/#recording-{found['id']}" if found else address.page())
         threading.Thread(target=go, daemon=True).start()
 
     def quit_(icon, item):
@@ -955,7 +959,7 @@ def main():
                     if now == "done" and st.get("id"):
                         log(f"meeting saved as recording {st['id']}")
                         if CTX.get("stop_pressed"):  # a person pressed Stop: show them what they recorded
-                            webbrowser.open(f"{PAGE}/#recording-{st['id']}")
+                            webbrowser.open(f"{address.page()}/#recording-{st['id']}")
                             panel.hide()
                         icon.notify(f"Saved as \"{st.get('title')}\" in Voice to Text.", "Meeting recorded")
                     elif now == "failed":
@@ -1033,7 +1037,8 @@ def main():
         setup(icon)
         threading.Thread(target=wait_show, daemon=True).start()
         ensure_server(wait=30)  # the panel is the app's page: the app has to be up to draw it
-        window = webview.create_window(PANEL_TITLE, url=URL + "/panel", js_api=Api(), width=PANEL_CSS_W,
+        panel.loaded = address.url()
+        window = webview.create_window(PANEL_TITLE, url=panel.loaded + "/panel", js_api=Api(), width=PANEL_CSS_W,
                                        height=480, min_size=(0, 0), frameless=True, easy_drag=False,
                                        hidden=True, on_top=False, shadow=False, background_color="#FFFFFF")
         # no window shadow: it would be drawn round the whole see-through window; the page draws its own edge

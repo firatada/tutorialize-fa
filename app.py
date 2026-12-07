@@ -2,6 +2,8 @@
 
 Audio files and history live under data/. Nothing leaves this machine.
 """
+import ctypes
+import hashlib
 import io
 import json
 import math
@@ -23,6 +25,7 @@ from pathlib import Path
 from flask import Flask, Response, abort, jsonify, redirect, request, send_file
 from werkzeug.exceptions import HTTPException
 
+import address
 import writers
 
 ROOT = Path(__file__).resolve().parent
@@ -61,10 +64,10 @@ SESSION_CHECK = 60             # how often the folder is looked at for finished 
 SESSION_STALE = 10 * 60        # an unfinished session nobody has written to this long: its recorder died
 SESSION_FRAMES_DAYS = 7        # a session nobody turned into a lesson keeps its frames this long
 DB_PATH = DATA / "history.db"
-HOST, PORT = "127.0.0.1", 8765
+HOST = address.HOST  # the port: address.take()
 # The address a person sees. Every browser sends a *.localhost name to this machine without a hosts
 # file; programs (the tray, the recorder) keep calling 127.0.0.1, which Windows' own resolver needs.
-PAGE_HOST = "tutorialize.localhost"
+PAGE_HOST = address.PAGE_HOST
 MOVED_PAGE = f"""<!doctype html><meta charset="utf-8"><title>Voice to Text</title><script>
 var u = new URL(location.href); u.hostname = '{PAGE_HOST}';
 try {{ var p = localStorage.getItem('vtt.options'); if (p) u.searchParams.set('prefs', p); }} catch (e) {{}}
@@ -3428,11 +3431,24 @@ def import_existing(src, title=None, transcript_txt=None, model="small", languag
 
 init_db()
 
+def only_server():
+    """One server to a data folder. The tray and the shortcut starting it together used to leave two,
+    each with its own transcription worker."""
+    k = ctypes.windll.kernel32
+    k.CreateMutexW.restype = ctypes.c_void_p
+    name = "Local\\VoiceToText.Server." + hashlib.sha1(str(ROOT).lower().encode()).hexdigest()[:16]
+    only_server.handle = k.CreateMutexW(None, False, name)  # held until the process ends
+    return k.GetLastError() != 183  # ERROR_ALREADY_EXISTS
+
+
 if __name__ == "__main__":
+    if not only_server():
+        sys.exit(0)
+    port = address.take()
     threading.Thread(target=worker, daemon=True).start()
     threading.Thread(target=live_watch, daemon=True).start()
     threading.Thread(target=session_watch, daemon=True).start()
     threading.Thread(target=writers.codex_status, daemon=True).start()  # the top bar's label needs it at once
     threading.Thread(target=dictate_model, daemon=True).start()  # the first dictation then waits for no load
     _wake.set()
-    app.run(host=HOST, port=PORT, threaded=True)
+    app.run(host=HOST, port=port, threaded=True)

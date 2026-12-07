@@ -35,6 +35,8 @@ from datetime import datetime
 from fractions import Fraction
 from pathlib import Path
 
+import address
+
 ROOT = Path(__file__).resolve().parent
 DATA = ROOT / "data"
 HERE = DATA / "meeting"
@@ -42,7 +44,6 @@ STATUS = HERE / "status.json"
 LEVELS = HERE / "levels.json"  # the meters before a recording: a file of their own, so a listener ending
 # late never writes over the recording's status
 LOG = HERE / "meeting.log"
-URL = "http://127.0.0.1:8765"
 
 MUTEX = "Local\\VoiceToText.Meeting"
 STOP_EVENT = "Local\\VoiceToText.Meeting.Stop"
@@ -752,7 +753,7 @@ def api(method, path, body=None, data=None, timeout=15):
         data, ctype = json.dumps(body).encode(), "application/json"
     else:
         ctype = "application/octet-stream"
-    req = urllib.request.Request(URL + path, data=data, method=method, headers={"Content-Type": ctype})
+    req = urllib.request.Request(address.url() + path, data=data, method=method, headers={"Content-Type": ctype})
     with urllib.request.urlopen(req, timeout=timeout) as r:
         raw = r.read()
     return json.loads(raw) if raw else {}
@@ -1066,7 +1067,7 @@ class Recording:
                     yield block
             yield tail
         try:
-            req = urllib.request.Request(URL + "/api/recordings", data=body(), method="POST",
+            req = urllib.request.Request(address.url() + "/api/recordings", data=body(), method="POST",
                                          headers={"Content-Type": f"multipart/form-data; boundary={boundary}",
                                                   "Content-Length": str(size)})
             with urllib.request.urlopen(req, timeout=300) as r:

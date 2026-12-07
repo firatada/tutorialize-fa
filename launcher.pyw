@@ -1,26 +1,17 @@
 """Desktop shortcut target: starts the Voice to Text server if it is not
 running yet, then opens the app in the default browser. No console window."""
 import ctypes
-import json
 import os
 import subprocess
 import sys
 import time
-import urllib.request
 import webbrowser
 from pathlib import Path
 
+import address
+
 ROOT = Path(__file__).resolve().parent
-URL = "http://127.0.0.1:8765"
-PAGE = "http://tutorialize.localhost:8765"  # what the person sees; app.py PAGE_HOST
-
-
-def running():
-    try:
-        with urllib.request.urlopen(URL + "/api/health", timeout=1) as r:
-            return json.load(r).get("app") == "voice-to-text"
-    except Exception:
-        return False
+running = address.answering
 
 
 if not running():
@@ -41,4 +32,4 @@ if not running():
             "Voice to Text", 0x10)
         sys.exit(1)
 
-webbrowser.open(PAGE)
+webbrowser.open(address.page())

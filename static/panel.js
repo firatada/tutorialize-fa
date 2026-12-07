@@ -533,6 +533,20 @@ async function startUpdate() {
   poll();  // the tray's own state now: working, or gone (the development folder's preview)
 }
 
+/* the app may have to be started first: the button says so until the browser opens */
+async function openWebsite() {
+  const b = $('open-app');
+  if (b.disabled) return;
+  b.disabled = true;
+  b.setAttribute('aria-busy', 'true');
+  b.innerHTML = `Opening… ${ICON.spinner}`;
+  let ok = false;
+  try { ok = await api().open_recording(null); } catch { /* said below */ }
+  b.disabled = false;
+  b.removeAttribute('aria-busy');
+  b.textContent = ok ? 'Open Website' : 'Could not open. Try again';
+}
+
 const UPDATE_BLINK_MS = 1200; // panel.css .p-update's blink, in step with the tray icon's dot (tray.pyw BLINK_EVERY)
 function updateNotice() {
   const u = tray?.update;
@@ -780,7 +794,7 @@ async function init() {
   }
   $('p-close').innerHTML = ICON.close;
   $('p-close').addEventListener('click', () => api().hide());
-  $('open-app').addEventListener('click', () => api().open_recording(null));
+  $('open-app').addEventListener('click', openWebsite);
   for (const b of document.querySelectorAll('.p-tabs .seg-btn')) {
     b.addEventListener('click', () => {
       prefs.tab = b.dataset.tab;

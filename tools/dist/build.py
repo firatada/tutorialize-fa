@@ -25,7 +25,7 @@ ROOT = Path(__file__).resolve().parents[2]
 HERE = Path(__file__).resolve().parent
 DIST = ROOT / "dist"
 APP_FILES = ["app.py", "folder_dialog.py", "capture.py", "meeting.py", "highlight.py", "writers.py",
-             "updater.py", "tray.pyw", "launcher.pyw", "requirements.txt", "VERSION"]
+             "updater.py", "address.py", "tray.pyw", "launcher.pyw", "requirements.txt", "VERSION"]
 APP_DIRS = ["static", "tools/lesson"]
 SKIP = {"__pycache__", ".pytest_cache", "brand"}  # static/brand: logo drafts, none in use
 
