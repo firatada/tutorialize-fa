@@ -35,6 +35,9 @@ from datetime import datetime
 from fractions import Fraction
 from pathlib import Path
 
+# the tray runs this file with -I, which leaves its own folder off the import path
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
 import address
 
 ROOT = Path(__file__).resolve().parent

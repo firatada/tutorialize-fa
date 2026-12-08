@@ -653,3 +653,5 @@ line, one place; a change rewrites the line it replaces.
 ## 2026-12-07: "Saved … to meetings" but the file was not in the folder
 - The files were on disk ((2) to (6)); the Explorer window on `\\wsl.localhost\…\meetings` still listed the two older ones, though **Open folder** brought it forward. `Refresh()` showed all seven. `SHChangeNotify(UPDATEDIR)` changed nothing.
 - Kept: after a save, `refresh_explorer` refreshes the windows on that folder. Checked on a throwaway WSL folder: 0 files listed before, 1 after.
+## 2026-12-08: the meeting recorder stayed on "Starting…"
+- The tray runs `meeting.py` with `python -I`, which leaves the script's folder off the import path, so `import address` (added 2026-12-07) ended the process at once. The 12-07 checks imported `meeting` from the project folder and never pressed Record. Fixed with `sys.path.insert` before the import; recording 104 started. A change to a file the tray spawns is checked by starting it the way the tray does.
