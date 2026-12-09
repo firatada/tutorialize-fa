@@ -831,3 +831,15 @@ setTimeout(() => {
     'This is the recorder panel. It works in its own window beside the clock.',
     button('Open the Recorder', () => fetch('/api/recorder/show', { method: 'POST' }), { cls: 'primary p-main-btn' })));
 }, 1500);
+
+// Opening the panel with a click must not leave a button ringed: the window hands focus to the first
+// control, which is not a choice. A ring appears only for a person who is using Tab or pressing it.
+{
+  let keyed = false, pressed = 0;
+  addEventListener('keydown', e => { if (e.key === 'Tab') keyed = true; }, true);
+  addEventListener('pointerdown', () => { keyed = false; pressed = Date.now(); }, true);
+  addEventListener('focusin', e => {
+    if (!keyed && Date.now() - pressed > 600 && e.target.matches?.('button, [role="button"]')) e.target.blur();
+  }, true);
+  addEventListener('blur', () => { keyed = false; });
+}
