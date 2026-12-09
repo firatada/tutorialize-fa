@@ -929,10 +929,8 @@ def main():
     ]
     if webview:
         # the panel does everything else (owner, 2026-12-09: no duplicate of it in the menu); what stays is
-        # what the panel does not have: Quit, the notice of what the workday recorder takes, the update
-        items = [items[0],
-                 pystray.MenuItem("What is recorded", lambda icon, item: icon.notify(WHAT, "What is recorded")),
-                 pystray.Menu.SEPARATOR, items[-1]]
+        # what the panel does not have: Quit, and the update
+        items = [items[0], items[-1]]
     icon = Icon("voice-to-text-recorder", draw("idle"), TIPS["idle"], pystray.Menu(*items))
 
     CTX.update(rec=rec, meeting=meeting, panel=panel, icon=icon, repaint=repaint, update=update,
