@@ -546,22 +546,25 @@ class Panel:
         return self.zoom
 
 
+LOGO = ROOT / "static" / "logo.png"  # not under static/brand, which the package leaves out
+
+
 def draw(state, badge=False):
-    """A filled tile, so the sign reads on a light and a dark taskbar alike. With `badge`, a blue dot
-    in its top right corner: a new version is ready (a click on the icon shows it)."""
+    """The product's own icon. While recording it carries a red dot in its bottom right corner, while
+    paused two amber bars, so the state reads at the size of a tray icon. With `badge`, a blue dot in
+    its top right corner: a new version is ready (a click on the icon shows it)."""
     from PIL import Image, ImageDraw
     n = 64
-    im = Image.new("RGBA", (n, n), (0, 0, 0, 0))
+    im = Image.open(LOGO).convert("RGBA").resize((n, n), Image.LANCZOS)
     d = ImageDraw.Draw(im)
-    d.rounded_rectangle((2, 2, n - 3, n - 3), radius=14, fill=(32, 36, 44, 255))
-    if state == "recording":
-        d.ellipse((16, 16, n - 17, n - 17), fill=(229, 57, 53, 255))
+    if state == "recording":  # a white ring keeps each sign apart from the orange
+        d.ellipse((n - 30, n - 30, n, n), fill=(255, 255, 255, 255))
+        d.ellipse((n - 26, n - 26, n - 4, n - 4), fill=(229, 57, 53, 255))
     elif state == "paused":
-        d.rectangle((20, 17, 28, n - 18), fill=(240, 180, 41, 255))
-        d.rectangle((36, 17, 44, n - 18), fill=(240, 180, 41, 255))
-    else:
-        d.polygon([(23, 16), (23, n - 17), (n - 16, n // 2)], fill=(214, 219, 226, 255))
-    if badge:  # a white ring keeps it apart from the tile and from a dark taskbar
+        d.ellipse((n - 30, n - 30, n, n), fill=(255, 255, 255, 255))
+        d.rectangle((n - 22, n - 23, n - 17, n - 7), fill=(240, 150, 0, 255))
+        d.rectangle((n - 13, n - 23, n - 8, n - 7), fill=(240, 150, 0, 255))
+    if badge:
         d.ellipse((n - 30, 0, n, 30), fill=(255, 255, 255, 255))
         d.ellipse((n - 26, 4, n - 4, 26), fill=(27, 77, 245, 255))
     return im
