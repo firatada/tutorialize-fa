@@ -494,6 +494,43 @@ function stopMeeting() {
 // ---------------------------------------------------------------------------------------------
 // the workday tab: the tray menu's actions, unchanged
 // ---------------------------------------------------------------------------------------------
+/* The note under "What Is Recorded?" grows open and shrinks shut like the capture row (design.md, "What
+   opens, appears, leaves or moves is animated"); a render() alone would swap it in one frame. */
+async function toggleWhat() {
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const note = () => document.querySelector('#workday .p-note');
+  const gone = { height: '0px', opacity: 0, marginTop: '-.6rem' };
+  if (ui.what) {
+    const cur = note();
+    if (cur && !still) {
+      foldHeight = $('panel').offsetHeight;
+      fit();
+      cur.style.overflow = 'hidden';
+      await cur.animate([{ height: `${cur.offsetHeight}px`, opacity: 1, marginTop: '0px' }, gone],
+        { duration: ROW_SHUT_MS, easing: FOLD_EASE, fill: 'forwards' }).finished;
+    }
+    ui.what = false;
+    render();
+    foldHeight = null;
+    fit();
+    return;
+  }
+  ui.what = true;
+  if (!ui.whatText) ui.whatText = await api().what();
+  render();
+  const now = note();
+  if (!now || still) return;
+  foldHeight = $('panel').offsetHeight;
+  fit();
+  now.style.overflow = 'hidden';
+  now.animate([gone, { height: `${now.offsetHeight}px`, opacity: 1, marginTop: '0px' }],
+    { duration: ROW_OPEN_MS, easing: FOLD_EASE }).finished.then(() => {
+    now.style.overflow = '';
+    foldHeight = null;
+    fit();
+  });
+}
+
 function workday() {
   const w = tray?.workday || { state: 'idle', status: 'Not recording' };
   const dot = w.state === 'idle' ? el('span', { class: 'idle-dot' })
@@ -509,11 +546,7 @@ function workday() {
         : button('Pause', () => api().workday('pause'), { icon: 'pause' }),
       button('Stop', () => api().workday('stop'), { cls: 'solid-danger', icon: 'stop' })));
   }
-  const whatBtn = button('What Is Recorded?', async () => {
-    ui.what = !ui.what;
-    if (ui.what && !ui.whatText) ui.whatText = await api().what();
-    render();
-  });
+  const whatBtn = button('What Is Recorded?', toggleWhat);
   whatBtn.setAttribute('aria-expanded', String(ui.what));
   parts.push(el('div', { class: 'p-links' }, whatBtn,
     button('Open the Last Recording', () => api().open_last()),

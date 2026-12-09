@@ -25,7 +25,7 @@ body.panel-page::before { display: none; }
 
 .p-stack { display: grid; grid-template-columns: minmax(0, 1fr); }
 .p-stack > .p-body { grid-area: 1 / 1; }
-.p-body { display: grid; gap: .6rem; align-content: start; }
+.p-body { display: flex; flex-direction: column; gap: .6rem; }  /* flex: a row that closes takes its gap with it by a negative margin, which a grid ignores */
 .p-body.off { visibility: hidden; }
 .p-foot { display: flex; justify-content: center; border-top: 1px solid var(--border); padding-top: .4rem; }
 .p-foot .btn { font-size: 13px; }
