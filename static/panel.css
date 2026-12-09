@@ -15,12 +15,13 @@ body.panel-page::before { display: none; }
 
 /* the logo on a white bar across the panel's top, edge to edge (the navy letters need white in dark mode too) */
 .p-brand { margin: -.7rem -.8rem 0; padding: .55rem 0; background: #fff; border-radius: calc(var(--radius-card) - 1px) calc(var(--radius-card) - 1px) 0 0;
-  border-bottom: 1px solid var(--border); display: flex; justify-content: center; }
+  border-bottom: 1px solid var(--border); display: flex; justify-content: center; position: relative; }
 .p-brand img { height: 30px; width: auto; display: block; }
 .p-head { display: flex; align-items: center; gap: .5rem; }
 .p-tabs { flex: 1; display: flex; flex-wrap: nowrap; }
 .p-tabs .seg-btn { flex: 1; padding-inline: .4rem; white-space: nowrap; position: relative; }
 .p-close { flex: none; }
+.p-brand .p-close { position: absolute; right: .55rem; top: 50%; transform: translateY(-50%); color: #0a1a40; }
 
 .p-stack { display: grid; grid-template-columns: minmax(0, 1fr); }
 .p-stack > .p-body { grid-area: 1 / 1; }
