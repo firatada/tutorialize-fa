@@ -1969,7 +1969,7 @@ def lesson_gaps(path, rec):
     out = path.parent
     if not lesson_written(path):
         return []
-    built = build_page(int(out.name), dict(rec))
+    built = build_page(rec["id"], dict(rec))  # not int(out.name): the folder is named by the title now
     return [ln.strip().replace("UNMAPPED SCREEN", "screen").replace("UNMAPPED", "line")
             for ln in (built.stdout or "").splitlines() if ln.strip().startswith("UNMAPPED")]
 

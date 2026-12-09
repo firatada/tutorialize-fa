@@ -655,3 +655,5 @@ line, one place; a change rewrites the line it replaces.
 - Kept: after a save, `refresh_explorer` refreshes the windows on that folder. Checked on a throwaway WSL folder: 0 files listed before, 1 after.
 ## 2026-12-08: the meeting recorder stayed on "Starting…"
 - The tray runs `meeting.py` with `python -I`, which leaves the script's folder off the import path, so `import address` (added 2026-12-07) ended the process at once. The 12-07 checks imported `meeting` from the project folder and never pressed Record. Fixed with `sys.path.insert` before the import; recording 104 started. A change to a file the tray spawns is checked by starting it the way the tray does.
+## 2026-12-09: a tutorial ended in error at the coverage check, every time
+- `lesson_gaps` read the recording's id from the lesson folder's name (`int(out.name)`); since the folder is named by the title (recordings 101 and 104) that raised "invalid literal for int()" after the writer had finished, so the cards were written and the tutorial never built. Now `rec["id"]`. Retried 104: done in under a minute, the written cards were kept.
