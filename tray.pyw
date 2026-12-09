@@ -1004,7 +1004,9 @@ def main():
                 log(f"update {told} available")
                 icon.notify(f"Version {told} is ready. Click here, or the Voice to Text icon, to update.",
                             "Update available")
-            wait = UPDATE_SOON if not found and time.time() < soon else UPDATE_EVERY
+                if rec.state == "idle" and not meeting.busy():  # once per release, never over a recording
+                    panel.show()
+            wait =UPDATE_SOON if not found and time.time() < soon else UPDATE_EVERY
             if kernel32.WaitForSingleObject(check, wait * 1000) == 0:  # or at once, when release.py publishes
                 soon = time.time() + UPDATE_SOON_FOR
 
