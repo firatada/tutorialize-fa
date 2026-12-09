@@ -570,6 +570,91 @@ def draw(state, badge=False):
     return im
 
 
+WORDMARK = ROOT / "static" / "logo-wordmark.png"
+BRAND = "Tutorialize FA"  # the menu's first line: drawn as the logo on a white bar, this text if that fails
+BAR_W, BAR_H, MARK_H = 232, 50, 30  # at 96 dpi: the bar, and the logo's height inside it
+
+
+class BrandBar:
+    """The logo on a white bar, centred, as the menu's first item. A native menu draws text only, so the
+    item is owner-drawn: Windows asks for its size (WM_MEASUREITEM) and for its picture (WM_DRAWITEM) and
+    the window that owns the menu answers. The item is greyed, so it never lights up or answers a click."""
+
+    WM_MEASUREITEM, WM_DRAWITEM = 0x002C, 0x002B
+
+    def __init__(self):
+        import ctypes
+        from ctypes import wintypes
+        self.c, self.w = ctypes, wintypes
+        self.bitmap = None
+        self.size = (0, 0)
+
+    def scale(self):
+        try:
+            return self.c.windll.user32.GetDpiForSystem() / 96
+        except Exception:
+            return 1.0
+
+    def measure(self, wparam, lparam):
+        c = self.c
+
+        class MEASURE(c.Structure):
+            _fields_ = [("CtlType", self.w.UINT), ("CtlID", self.w.UINT), ("itemID", self.w.UINT),
+                        ("itemWidth", self.w.UINT), ("itemHeight", self.w.UINT), ("itemData", c.c_size_t)]
+        m = c.cast(lparam, c.POINTER(MEASURE)).contents
+        if m.CtlType != 1:  # ODT_MENU
+            return 0
+        k = self.scale()
+        m.itemWidth, m.itemHeight = round(BAR_W * k), round(BAR_H * k)
+        return 1
+
+    def make_bitmap(self):
+        from PIL import Image
+        c, k = self.c, self.scale()
+        mark = Image.open(WORDMARK).convert("RGBA")
+        h = round(MARK_H * k)
+        mark = mark.resize((round(mark.width * h / mark.height), h), Image.LANCZOS)
+        bar = Image.new("RGBA", (round(BAR_W * k), round(BAR_H * k)), (255, 255, 255, 255))
+        bar.alpha_composite(mark, ((bar.width - mark.width) // 2, (bar.height - mark.height) // 2))
+        raw = bar.convert("RGBA").tobytes("raw", "BGRA")
+        gdi = c.windll.gdi32
+        gdi.CreateBitmap.restype = self.w.HBITMAP
+        self.bitmap = gdi.CreateBitmap(bar.width, bar.height, 1, 32, raw)
+        self.size = bar.size
+
+    def draw(self, wparam, lparam):
+        c, w = self.c, self.w
+
+        class DRAW(c.Structure):
+            _fields_ = [("CtlType", w.UINT), ("CtlID", w.UINT), ("itemID", w.UINT), ("itemAction", w.UINT),
+                        ("itemState", w.UINT), ("hwndItem", w.HWND), ("hDC", w.HDC), ("rcItem", w.RECT),
+                        ("itemData", c.c_size_t)]
+        d = c.cast(lparam, c.POINTER(DRAW)).contents
+        if d.CtlType != 1:
+            return 0
+        if self.bitmap is None:
+            self.make_bitmap()
+        user32, gdi = c.windll.user32, c.windll.gdi32
+        for fn, args in ((gdi.CreateCompatibleDC, [w.HDC]), (gdi.SelectObject, [w.HDC, w.HGDIOBJ]),
+                         (gdi.BitBlt, [w.HDC, c.c_int, c.c_int, c.c_int, c.c_int, w.HDC, c.c_int, c.c_int, w.DWORD]),
+                         (gdi.DeleteDC, [w.HDC]), (user32.FillRect, [w.HDC, c.POINTER(w.RECT), w.HBRUSH])):
+            fn.argtypes = args
+        gdi.CreateCompatibleDC.restype = w.HDC
+        gdi.SelectObject.restype = w.HGDIOBJ
+        gdi.GetStockObject.restype = w.HGDIOBJ
+        r = d.rcItem
+        user32.FillRect(d.hDC, c.byref(r), gdi.GetStockObject(0))  # WHITE_BRUSH
+        mem = gdi.CreateCompatibleDC(d.hDC)
+        old = gdi.SelectObject(mem, self.bitmap)
+        bw, bh = self.size
+        x = r.left + max(0, (r.right - r.left - bw) // 2)
+        y = r.top + max(0, (r.bottom - r.top - bh) // 2)
+        gdi.BitBlt(d.hDC, x, y, bw, bh, mem, 0, 0, 0x00CC0020)  # SRCCOPY
+        gdi.SelectObject(mem, old)
+        gdi.DeleteDC(mem)
+        return 1
+
+
 TIPS = {"idle": "Voice to Text: not recording", "recording": "Voice to Text: recording your screen",
         "paused": "Voice to Text: paused"}
 STATUS = {"idle": "Not recording", "recording": "Recording your screen", "paused": "Paused: nothing is recorded"}
@@ -737,6 +822,18 @@ def main():
         panel either button opens the menu: pystray runs a default item on a left click, and a person
         clicking the sign expects to see what it can do, not to have it act. (`_on_notify` is
         pystray's own; check it again after an upgrade.)"""
+
+        def _create_window(self, atom):
+            hwnd = super()._create_window(atom)
+            pystray.Icon._HWND_TO_ICON[hwnd] = self  # the window that owns the menu gets the drawing messages too
+            return hwnd
+
+        def _create_menu_item(self, descriptor, callbacks):
+            if descriptor is not pystray.Menu.SEPARATOR and descriptor.text == BRAND:
+                return pw.MENUITEMINFO(cbSize=ctypes.sizeof(pw.MENUITEMINFO),
+                                       fMask=pw.MIIM_ID | pw.MIIM_STATE | pw.MIIM_FTYPE | pw.MIIM_DATA,
+                                       wID=len(callbacks), fState=pw.MFS_DISABLED, fType=pw.MFT_OWNERDRAW)
+            return super()._create_menu_item(descriptor, callbacks)
 
         def _on_notify(self, wparam, lparam):
             if lparam == pw.WM_LBUTTONUP and webview:
@@ -930,7 +1027,11 @@ def main():
     if webview:
         items[1:1] = [pystray.MenuItem("Open the recorder panel", lambda icon, item: panel.show()),
                       pystray.Menu.SEPARATOR]  # after the Update item, which stays first
+    items.insert(0, pystray.MenuItem(BRAND, None, enabled=False))  # the logo bar, above even the Update line
     icon = Icon("voice-to-text-recorder", draw("idle"), TIPS["idle"], pystray.Menu(*items))
+    bar = BrandBar()
+    icon._message_handlers[BrandBar.WM_MEASUREITEM] = bar.measure
+    icon._message_handlers[BrandBar.WM_DRAWITEM] = bar.draw
 
     CTX.update(rec=rec, meeting=meeting, panel=panel, icon=icon, repaint=repaint, update=update,
                begin_update=begin_update, actions={

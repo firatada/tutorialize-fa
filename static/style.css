@@ -1418,6 +1418,8 @@ button.folder-opener:hover, button.folder-opener:focus-visible { color: var(--ac
 
 /* the brand mark carries the gradient, like Spark's logo tile */
 .brand img { border-radius: 10px; }
+/* the wordmark's navy letters need a light ground in dark mode */
+@media (prefers-color-scheme: dark) { .brand img { background: #fff; padding: 3px 10px; } }
 .chip.processing, .chip.speakers { background: var(--accent-soft); color: var(--accent); }
 @media (prefers-reduced-motion: reduce) {
   .btn:hover, .icon-btn:hover { transform: none; }
