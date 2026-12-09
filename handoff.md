@@ -61,7 +61,5 @@ stood over what was being filmed). Hiding it from recordings was tried and dropp
 (drawn black, trials.md). Other open items are in memory.md "Open questions". Unanswered: whether to check and remove the 591 MB
 leftover `data/meeting/Meeting 2026-12-04 22-10.webm` (never delete it unchecked).
 
-## Rules to propose
-- windows-env.md § Local dev servers: a test or scratch server takes a free port and is stopped when the check ends; never stop the process holding a port unless this session started it (other sessions' http.server on 8765 stopped the app twice). Waiting for the owner's yes.
-- windows-env.md: Explorer never refreshes a window on a \\wsl.localhost folder by itself; refresh it (Shell.Application `Refresh()`).
-- Open: the 591 MB `data/meeting/Meeting 2026-12-04 22-10.webm` leftover (check before deleting); `Work session` recording 101 was retried by the owner or not (it reads done).
+## Open
+- Open: the 591 MB `data/meeting/Meeting 2026-12-04 22-10.webm` leftover (check before deleting).
