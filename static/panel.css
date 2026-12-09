@@ -13,6 +13,10 @@ body.panel-page::before { display: none; }
   /* on a screen too short for it, the whole panel is scaled down (tray.pyw's fit), never cut */
   transform: scale(var(--fit, 1)); transform-origin: 0 100%; }
 
+/* the logo on a white bar across the panel's top, edge to edge (the navy letters need white in dark mode too) */
+.p-brand { margin: -.7rem -.8rem 0; padding: .55rem 0; background: #fff; border-radius: calc(var(--radius-card) - 1px) calc(var(--radius-card) - 1px) 0 0;
+  border-bottom: 1px solid var(--border); display: flex; justify-content: center; }
+.p-brand img { height: 30px; width: auto; display: block; }
 .p-head { display: flex; align-items: center; gap: .5rem; }
 .p-tabs { flex: 1; display: flex; flex-wrap: nowrap; }
 .p-tabs .seg-btn { flex: 1; padding-inline: .4rem; white-space: nowrap; position: relative; }
