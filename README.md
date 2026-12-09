@@ -1,4 +1,4 @@
-# tutorialize-fa
+<h1 align=center><img src=https://raw.githubusercontent.com/firatada/tutorialize-fa/app/static/logo-readme.png width=420 alt=tutorialize-fa></h1>
 
 Turns a meeting or a work session into an illustrated, step-by-step tutorial page, in English and Turkish. It runs on your own computer.
 
