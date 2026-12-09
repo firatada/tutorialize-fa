@@ -1,11 +1,40 @@
 # tutorialize-fa
 
+Turns a meeting or a work session into an illustrated, step-by-step tutorial page, in English and Turkish. It runs on your own computer.
+
+## Install
+
+Paste this into Claude Code and press Enter:
+
+```
+Install tutorialize-fa on this computer. Run this PowerShell command, wait for it to finish, then tell me how to open the app:
+
+powershell -NoProfile -ExecutionPolicy Bypass -Command "[Net.ServicePointManager]::SecurityProtocol='Tls12'; irm https://raw.githubusercontent.com/firatada/tutorialize-fa/app/tools/dist/get.ps1 | iex"
+```
+
+That is all you need. Windows 10 or 11. It downloads about 2 GB of speech models, so it takes several minutes. A **tutorialize-fa** shortcut appears on the desktop and in the Start menu, and the orange camera icon appears next to the clock (it may sit under the ^ arrow).
+
+## What it does
+
+- **Record a meeting** from the icon next to the clock: your microphone, the sound your computer plays, and optionally the screen. Or drop in an audio or video file.
+- **Transcribes it on your computer** and tells the speakers apart. Every transcript is kept in a history and exports as a `.md` file.
+- **Turns a recording into a tutorial page** you read from left to right: one card per step with a screenshot, in English and Turkish. Nothing said is dropped, and personal data in the screenshots is blurred.
+- **Stays private.** Recordings and transcripts never leave your computer. Only the step that writes the tutorial uses an AI: Codex on your ChatGPT plan, or Claude or OpenRouter with your own key.
+
+## Update and remove
+
+When a newer version is ready, a blue dot appears on the icon; open the panel and choose the update notice. To remove the app, run `uninstall.ps1` from `%LOCALAPPDATA%\VoiceToText`. Your recordings stay in `app\data` until you delete that folder.
+
+---
+
+## The skill behind it
+
 A [Claude Code](https://code.claude.com) skill that turns a recording (a YouTube or local video, a meeting recording, a screen recording, an audio file) into a tutorial page you read from left to right, in English and Turkish, with a screenshot for each step.
 
 - Nothing said in the recording is dropped: every transcript line lands in a step, a side card or the full transcript at the bottom, and the build fails if one does not.
 - This is an independent project and is not affiliated with or endorsed by Anthropic.
 
-## What you get
+### What you get
 
 **Steps, left to right**
 - The sequence a learner follows, one card per step, each with short text and one key screenshot.
@@ -38,7 +67,7 @@ A [Claude Code](https://code.claude.com) skill that turns a recording (a YouTube
 - The full transcript sits collapsed at the bottom, in the recording's own language, with a line that says how many transcript lines a step covers.
 - Times link to that moment in the video when the source is on YouTube. Recordings longer than an hour use `hh:mm:ss`.
 
-## Requirements
+### Requirements
 
 Installing the plugin is the only manual step. The first time the skill runs, it checks what it needs and installs what is missing, at user level:
 
@@ -61,7 +90,7 @@ sh skills/tutorialize-fa/scripts/setup.sh --check
 
 Each item prints `ok`, `installed`, `missing` or `needs you: <why>`.
 
-## Install
+### Install
 
 The easiest way is to ask Claude Code:
 
@@ -87,7 +116,7 @@ git clone https://github.com/firatada/tutorialize-fa
 
 Restart any Claude Code session that is already open, since skills are loaded when a session starts.
 
-## Usage
+### Usage
 
 Installed as a plugin:
 
@@ -107,7 +136,7 @@ The page is written to `~/tutorials/<slug>/`: `index.html`, `lesson.json`, `tran
 
 Transcription and the screenshot work (frames and on-screen text) run at the same time, so a long recording takes about as long as the slower of the two rather than both added together. On a CPU, local transcription is the slow part: a 98-minute meeting took about 110 minutes.
 
-## Files
+### Files
 
 | File | Role |
 |---|---|
@@ -141,13 +170,13 @@ python tests/pii-synthetic.py
 
 It draws fake ID, IBAN, card, phone, e-mail, address and name values plus look-alike numbers that must stay readable, and prints every hit and miss.
 
-## Known gaps
+### Known gaps
 
 - OCR runs on Windows only.
 - Finding personal data reads on-screen text with Windows OCR, which misses or misreads small text; Claude's look at each screenshot covers that, but it can still miss something, so look at the review sheet before you share a page. Signatures are found only by looking.
 - Off Windows there is no OCR, so only face detection and Claude's look protect the screenshots.
 - The page languages are English and Turkish; other pairs need edits to the template and the skill.
 
-## License
+### License
 
 [MIT](./LICENSE)
