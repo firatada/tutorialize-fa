@@ -32,8 +32,10 @@ from datetime import datetime
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
+sys.path.insert(0, str(ROOT))  # the tray runs this with -I, which leaves the script's folder off the path
+import address
 DATA = ROOT / "data"
-SESSIONS = DATA / "sessions"
+SESSIONS = address.folder("workday sessions", "sessions")
 PROFILES = DATA / "capture-profiles.json"
 SETTINGS = DATA / "capture.json"        # optional: {"exclude_exe": [...], "exclude_title": [...]}
 LOG = DATA / "capture.log"

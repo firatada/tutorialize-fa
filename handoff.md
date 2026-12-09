@@ -59,7 +59,7 @@ the next release, which waits for the owner's word. The see-through panel techni
 mindmap desktop-apps.md "A web view that changes height". The panel is on top only until the first press outside it (2026-12-06), never for good (2026-12-03: it
 stood over what was being filmed). Hiding it from recordings was tried and dropped
 (drawn black, trials.md). Other open items are in memory.md "Open questions". Unanswered: whether to check and remove the 591 MB
-leftover `data/meeting/Meeting 2026-12-04 22-10.webm` (never delete it unchecked).
+leftover `data/meeting sessions/Meeting 2026-12-04 22-10.webm` (never delete it unchecked).
 
 ## Open
-- Open: the 591 MB `data/meeting/Meeting 2026-12-04 22-10.webm` leftover (check before deleting).
+- Open: the 591 MB `data/meeting sessions/Meeting 2026-12-04 22-10.webm` leftover (check before deleting).

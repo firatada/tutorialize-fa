@@ -40,7 +40,7 @@ import updater
 
 ROOT = Path(__file__).resolve().parent
 DATA = ROOT / "data"
-SESSIONS = DATA / "sessions"
+SESSIONS = address.folder("workday sessions", "sessions")
 MUTEX = "Local\\VoiceToText.Tray"
 STOP_EVENT = "Local\\VoiceToText.Capture.Stop"
 PAUSE_EVENT = "Local\\VoiceToText.Capture.Pause"
@@ -69,7 +69,7 @@ user32.GetWindowLongW.argtypes = [W.HWND, ctypes.c_int]
 user32.SetWindowLongW.argtypes = [W.HWND, ctypes.c_int, ctypes.c_long]
 
 # The meeting recorder (meeting.py): its files, and the named events it is driven by
-MEETING_DIR = DATA / "meeting"
+MEETING_DIR = address.folder("meeting sessions", "meeting")
 MEETING_STATUS = MEETING_DIR / "status.json"
 MEETING_LEVELS = MEETING_DIR / "levels.json"
 MEETING_CFG = MEETING_DIR / "cfg.json"
@@ -687,7 +687,8 @@ class Api:
         return WHAT
 
     def open_folder(self):
-        os.startfile(str(latest_session() or SESSIONS))
+        SESSIONS.mkdir(exist_ok=True)
+        os.startfile(str(SESSIONS))  # the folder of every session, not the last one
 
     def open_last(self):
         CTX["actions"]["open_last"]()

@@ -59,7 +59,7 @@ LESSON_TOOLS = ROOT / "tools" / "lesson"
 # What the workday recorder (capture.py, under tray.pyw) leaves: one folder per session, with its
 # frames, its events and its sound. A finished one becomes a recording here; its sound moves into
 # SOUND like any other, its frames stay where they are until a lesson reads them or they expire.
-SESSIONS = DATA / "sessions"
+SESSIONS = address.folder("workday sessions", "sessions")
 SESSION_CHECK = 60             # how often the folder is looked at for finished sessions
 SESSION_STALE = 10 * 60        # an unfinished session nobody has written to this long: its recorder died
 SESSION_FRAMES_DAYS = 7        # a session nobody turned into a lesson keeps its frames this long

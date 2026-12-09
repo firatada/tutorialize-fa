@@ -5,10 +5,24 @@ import socket
 import urllib.request
 from pathlib import Path
 
-FILE = Path(__file__).resolve().parent / "data" / "port.txt"
+DATA = Path(__file__).resolve().parent / "data"
+FILE = DATA / "port.txt"
 HOST = "127.0.0.1"
 PAGE_HOST = "tutorialize.localhost"  # what the person sees in the browser
 FIRST, LAST = 8765, 8784
+
+
+def folder(new, old):
+    """A data folder by the name a person sees ("workday sessions", "meeting sessions"). A folder still
+    under its old name is renamed once; if something holds it open the old name is used until the next
+    start, so nothing is ever left pointing at a folder that is not there."""
+    n, o = DATA / new, DATA / old
+    if not n.exists() and o.exists():
+        try:
+            o.rename(n)
+        except OSError:
+            return o
+    return n
 
 
 def port():

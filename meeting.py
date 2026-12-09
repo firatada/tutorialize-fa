@@ -42,7 +42,7 @@ import address
 
 ROOT = Path(__file__).resolve().parent
 DATA = ROOT / "data"
-HERE = DATA / "meeting"
+HERE = address.folder("meeting sessions", "meeting")
 STATUS = HERE / "status.json"
 LEVELS = HERE / "levels.json"  # the meters before a recording: a file of their own, so a listener ending
 # late never writes over the recording's status
