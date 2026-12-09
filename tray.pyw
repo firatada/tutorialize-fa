@@ -546,7 +546,7 @@ class Panel:
         return self.zoom
 
 
-LOGO = ROOT / "static" / "logo.png"  # not under static/brand, which the package leaves out
+LOGO = ROOT / "static" / "logo-tile.png"  # the icon without its rays, so it fills the small square; not under static/brand, which the package leaves out
 
 
 def draw(state, badge=False):
