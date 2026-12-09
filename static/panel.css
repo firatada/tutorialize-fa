@@ -16,7 +16,7 @@ body.panel-page::before { display: none; }
 /* the logo on a white bar across the panel's top, edge to edge (the navy letters need white in dark mode too) */
 .p-brand { margin: -.7rem -.8rem 0; padding: .55rem 0; background: #fff; border-radius: calc(var(--radius-card) - 1px) calc(var(--radius-card) - 1px) 0 0;
   border-bottom: 1px solid var(--border); display: flex; justify-content: center; position: relative; }
-.p-brand img { height: 30px; width: auto; display: block; }
+.p-brand img { height: 30px; width: auto; display: block; flex: none; }
 .p-head { display: flex; align-items: center; gap: .5rem; }
 .p-tabs { flex: 1; display: flex; flex-wrap: nowrap; }
 .p-tabs .seg-btn { flex: 1; padding-inline: .4rem; white-space: nowrap; position: relative; }
@@ -113,13 +113,14 @@ body.panel-page::before { display: none; }
 .p-links .btn:last-child { grid-column: 1 / -1; }
 .p-links .btn { font-size: 13px; padding-inline: .3rem; justify-content: center; min-width: 0; width: 100%; white-space: nowrap; }
 
-/* a new version is ready: the whole notice is the button that installs it */
+/* a new version is ready: a button beside the logo, which slides left to make room (owner, 2026-12-09) */
+.p-brand.has-update { justify-content: flex-start; align-items: center; padding-left: .8rem; gap: .6rem; }
 .p-update-slot:empty { display: none; }
-.p-update { display: flex; align-items: flex-start; gap: .6rem; width: 100%; padding: .6rem .7rem; text-align: left;
-  font: inherit; color: var(--text); background: var(--accent-soft); border: 1px solid var(--accent);
-  border-radius: var(--radius-card); cursor: pointer; transition: transform 160ms ease-out, filter 150ms ease-out; }
+.p-update { display: flex; align-items: center; gap: .35rem; padding: .3rem .7rem; font: inherit; font-size: 13px; font-weight: 600;
+  color: var(--text); background: var(--accent-soft); border: 1px solid var(--accent); border-radius: 999px; cursor: pointer;
+  transition: transform 160ms ease-out, filter 150ms ease-out; white-space: nowrap; }
 .p-update:hover { filter: brightness(.97); }
-.p-update:active { transform: scale(.98); }
+.p-update:active { transform: scale(.97); }
 .p-update:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 /* it blinks until the update is installed (owner, 2026-12-05): a ring in the accent colour comes
    and goes; while installing it stands still and the spinner speaks */
@@ -130,12 +131,8 @@ body.panel-page::before { display: none; }
 }
 .p-update.working { cursor: default; }
 .p-update.working:active { transform: none; }
-.p-update-icon { flex: none; width: 20px; height: 20px; color: var(--accent); margin-top: 1px; }
-.p-update-icon svg { width: 100%; height: 100%; }
-.p-update-text { display: grid; gap: .1rem; font-size: 12px; color: var(--muted); line-height: 1.4; }
-.p-update-text strong { font-size: 13px; color: var(--text); font-weight: 600; }
-.p-update-why { color: var(--err); font-weight: 600; }
-@media (prefers-reduced-motion: reduce) { .p-update { transition: none; animation: none !important; } .p-update:active { transform: none; } }
+.p-update-icon { flex: none; width: 16px; height: 16px; color: var(--accent); }
+.p-update-icon svg { width: 100%; height: 100%; }@media (prefers-reduced-motion: reduce) { .p-update { transition: none; animation: none !important; } .p-update:active { transform: none; } }
 
 #toast:empty { display: none; }
 .toast { bottom: .6rem; max-width: calc(100vw - 1.2rem); }

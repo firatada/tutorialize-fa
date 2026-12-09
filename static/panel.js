@@ -556,7 +556,7 @@ function workday() {
 }
 
 // ---------------------------------------------------------------------------------------------
-// a new version: one notice above the tabs, and the whole notice is the button that installs it
+// a new version: a button beside the logo in the top bar, which installs it
 // ---------------------------------------------------------------------------------------------
 async function startUpdate() {
   const u = tray?.update;
@@ -585,53 +585,53 @@ function updateNotice() {
   const u = tray?.update;
   if (!u) return null;
   const working = u.state === 'working';
-  const why = working ? null : (ui.updateWhy || u.error);
   const b = el('button', { type: 'button', class: `p-update${working ? ' working' : ''}`, 'aria-busy': working ? 'true' : null,
-    'aria-disabled': working ? 'true' : null, onclick: startUpdate },
+    'aria-disabled': working ? 'true' : null, onclick: startUpdate,
+    title: working ? 'The app closes and opens again by itself. Your recordings stay as they are.'
+      : `Version ${u.version} is ready. The app reopens by itself in a minute.` },
     el('span', { class: 'p-update-icon', html: working ? ICON.spinner : ICON.update }),
-    el('span', { class: 'p-update-text' },
-      el('strong', {}, working ? `Updating to version ${u.version}` : `Version ${u.version} is ready`),
-      el('span', {}, working ? 'The app closes and opens again by itself. Your recordings stay as they are.'
-        : 'Update now · reopens by itself in a minute'),
-      why ? el('span', { class: 'p-update-why', role: 'alert' }, why) : null));
+    el('span', {}, working ? 'Updating…' : 'Update Now'));
   // it is drawn again on every change of state: the blink keeps to the clock, so it never starts over
   b.style.animationDelay = `-${Date.now() % UPDATE_BLINK_MS}ms`;
   return b;
 }
 
-// the notice grows open where it appears, as every new thing in the panel does (design.md, "What opens,
-// appears, leaves or moves is animated"); the window follows the page's height through fit()
+/* The button sits beside the logo in the bar: the logo glides left to make room and the button fades in;
+   when it goes, it fades out and the logo glides back (design.md, "What opens, appears, leaves or moves is
+   animated"). The bar keeps its height, so the window needs no resizing. */
+function glide(logo, from) {
+  const d = from - logo.getBoundingClientRect().left;
+  if (d) logo.animate([{ transform: `translateX(${d}px)` }, { transform: 'none' }], { duration: FOLD_OPEN_MS, easing: FOLD_EASE });
+}
 function paintUpdate() {
-  const slot = $('p-update');
+  const slot = $('p-update'), brand = slot.parentElement, logo = brand.querySelector('img');
+  const u = tray?.update;
+  $('p-update-why').textContent = u && u.state !== 'working' ? (ui.updateWhy || u.error || '') : '';
+  if (ui.updateLeaving) return;
   const had = slot.childElementCount > 0;
   const n = updateNotice();
-  if (ui.updateLeaving) return;
-  if (!n && had && ui.shown && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    // it leaves by fading while its height closes, so the tabs slide up into the gap; the window keeps
-    // its height meanwhile (foldHeight, as the settings' fold does) and is sized again after
-    const old = slot.firstElementChild;
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (!n && had && ui.shown && !still) {
     ui.updateLeaving = true;
-    foldHeight = $('panel').offsetHeight;
-    const h = slot.offsetHeight;
-    slot.style.overflow = 'hidden';
-    slot.animate([{ height: `${h}px`, opacity: 1 }, { height: '0px', opacity: 0, marginBottom: '-.6rem' }],
-      { duration: FOLD_SHUT_MS, easing: FOLD_EASE }).finished.then(() => {
+    const old = slot.firstElementChild;
+    old.animate([{ opacity: 1 }, { opacity: 0 }], { duration: FOLD_SHUT_MS, easing: 'ease-out', fill: 'forwards' }).finished.then(() => {
+      const from = logo.getBoundingClientRect().left;
       old.remove();
-      slot.style.overflow = '';
+      brand.classList.remove('has-update');
+      glide(logo, from);
       ui.updateLeaving = false;
-      foldHeight = null;
-      fit();
     });
     return;
   }
+  const from = logo.getBoundingClientRect().left;
   slot.replaceChildren(...(n ? [n] : []));
-  if (n && !had && ui.updateSeen && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    n.animate([{ opacity: 0, transform: 'translateY(-4px)' }, { opacity: 1, transform: 'none' }],
-      { duration: 200, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' });
+  brand.classList.toggle('has-update', !!n);
+  if (n && !had && ui.updateSeen && !still) {
+    glide(logo, from);
+    n.animate([{ opacity: 0 }, { opacity: 1 }], { duration: FOLD_OPEN_MS, easing: 'ease-out' });
   }
   ui.updateSeen = true;
 }
-
 // ---------------------------------------------------------------------------------------------
 // drawing
 // ---------------------------------------------------------------------------------------------
