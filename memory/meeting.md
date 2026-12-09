@@ -36,7 +36,7 @@ encoder traps: `C:\Users\firat\mindmap\screen-capture.md`; the window traps: `de
 - The two tabs are one height: both sections sit in one grid cell (`.p-stack`), the other one `visibility: hidden` and `inert`, so the panel is as tall as the taller tab and does not shrink or grow when the tab changes.
 
 ## Workday tab
-- State line (dot, the tray menu's state words, and `stops and saves in m:ss` while paused), **Record Workday** or **Pause**/**Resume** with **Stop**, **What Is Recorded?** (the `WHAT` text in place; also the "Recording started" notice), **Open the Folder**, **Open the Last Recording**. The tray's menu is only Quit (and Update), so the panel is the one place for these.
+- State line (dot, the tray menu's state words, and `stops and saves in m:ss` while paused), **Record Workday** or **Pause**/**Resume** with **Stop**, three equal buttons in two columns (`.p-links`): **What Is Recorded?** (the `WHAT` text in place; also the "Recording started" notice) and **Open the Last Recording**, then **Open the Folder** under the first. The tray's menu is only Quit (and Update), so the panel is the one place for these.
 
 ## meeting.py
 - `meeting.py <cfg.json>` records; `meeting.py --levels <cfg.json>` only meters (the panel before a recording; it ends with its tray, `cfg.parent`). Both run as `python.exe -I` under `CREATE_NO_WINDOW`, so a tray that ends never ends a meeting; any later tray follows it through the status file and the named events.

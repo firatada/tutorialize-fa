@@ -108,8 +108,9 @@ body.panel-page::before { display: none; }
 .p-workday-state { display: flex; align-items: center; gap: .5rem; font-size: 14px; font-weight: 600; }
 .p-workday-state.held .rec-dot { background: var(--warn); animation: none; }
 .p-workday-state .idle-dot { width: .55rem; height: .55rem; border-radius: 50%; background: var(--faint); }
-.p-links { display: flex; flex-wrap: wrap; gap: .25rem .75rem; font-size: 13px; }
-.p-links .btn { font-size: 13px; padding-inline: .4rem; }
+/* two equal columns: What Is Recorded? and Open the Last Recording above, Open the Folder under the first */
+.p-links { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; font-size: 13px; }
+.p-links .btn { font-size: 13px; padding-inline: .3rem; justify-content: center; min-width: 0; width: 100%; white-space: nowrap; }
 
 /* a new version is ready: the whole notice is the button that installs it */
 .p-update-slot:empty { display: none; }

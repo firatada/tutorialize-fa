@@ -513,11 +513,11 @@ function workday() {
     ui.what = !ui.what;
     if (ui.what && !ui.whatText) ui.whatText = await api().what();
     render();
-  }, { cls: 'ghost' });
+  });
   whatBtn.setAttribute('aria-expanded', String(ui.what));
   parts.push(el('div', { class: 'p-links' }, whatBtn,
-    button('Open the Folder', () => api().open_folder(), { cls: 'ghost', icon: 'folder' }),
-    button('Open the Last Recording', () => api().open_last(), { cls: 'ghost' })));
+    button('Open the Last Recording', () => api().open_last()),
+    button('Open the Folder', () => api().open_folder(), { icon: 'folder' })));
   if (ui.what && ui.whatText) parts.push(el('div', { class: 'p-note' }, ui.whatText));
   return parts;
 }
