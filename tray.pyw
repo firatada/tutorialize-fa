@@ -51,8 +51,8 @@ STOP_WAIT = 15       # a recorder asked to stop gets this long to close its sess
 PAUSE_LIMIT = 300    # the recorder ends a session paused this long (its IDLE_END); the sign follows it
 
 # A notification holds 255 characters and a title 63; both are written to fit.
-WHAT = ("Don't worry: no all-day video. A small picture is kept only when your screen changes, plus microphone, "
-        "computer sound, clicks and window titles. Never what you type, passwords or private windows. "
+WHAT = ("Don't worry: we don't record every second or pile up gigabytes. A small picture is kept only when your "
+        "screen changes, plus sound, clicks and window titles. Never what you type, passwords or private windows. "
         "It all stays on this computer.")
 
 kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
