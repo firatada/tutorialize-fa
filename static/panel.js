@@ -509,7 +509,7 @@ function workday() {
         : button('Pause', () => api().workday('pause'), { icon: 'pause' }),
       button('Stop', () => api().workday('stop'), { cls: 'solid-danger', icon: 'stop' })));
   }
-  const whatBtn = button('What Is Recorded', async () => {
+  const whatBtn = button('What Is Recorded?', async () => {
     ui.what = !ui.what;
     if (ui.what && !ui.whatText) ui.whatText = await api().what();
     render();
