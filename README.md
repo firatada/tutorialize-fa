@@ -1,25 +1,26 @@
-# tutorialize-fa (the app)
+# tutorialize-fa
 
-Records a meeting or a work session on your own computer, transcribes it there, and turns it into an illustrated step-by-step tutorial page. Recordings and transcripts stay on your computer.
+Turns a meeting or a work session into an illustrated, step-by-step tutorial page, in English and Turkish. It runs on your own computer.
 
 ## Install
 
 Paste this into Claude Code and press Enter:
 
 ```
-Install tutorialize-fa on this computer. Run this PowerShell command and wait for it to finish:
+Install tutorialize-fa on this computer. Run this PowerShell command, wait for it to finish, then tell me how to open the app:
 
 powershell -NoProfile -ExecutionPolicy Bypass -Command "[Net.ServicePointManager]::SecurityProtocol='Tls12'; irm https://raw.githubusercontent.com/firatada/tutorialize-fa/app/tools/dist/get.ps1 | iex"
-
-It downloads the newest version, checks it, and installs it for my user only. It also downloads about 2 GB of speech models, so it takes several minutes. When it is done, tell me to look for the orange camera icon next to the clock (it may be under the ^ arrow) and to click it.
 ```
 
-That is the whole install. A shortcut called **tutorialize-fa** is placed on the desktop and in the Start menu, and the recorder starts by itself every time you sign in.
+That is all you need. Windows 10 or 11. It downloads about 2 GB of speech models, so it takes several minutes. A **tutorialize-fa** shortcut appears on the desktop and in the Start menu, and the orange camera icon appears next to the clock (it may sit under the ^ arrow).
 
-## Update
+## What it does
 
-The app checks for a newer version every few hours. When one is ready, a blue dot appears on the icon. Open the panel and choose the update notice.
+- **Record a meeting** from the icon next to the clock: your microphone, the sound your computer plays, and optionally the screen. Or drop in an audio or video file.
+- **Transcribes it on your computer** and tells the speakers apart. Every transcript is kept in a history and exports as a `.md` file.
+- **Turns a recording into a tutorial page** you read from left to right: one card per step with a screenshot, in English and Turkish. Nothing said is dropped, and personal data in the screenshots is blurred.
+- **Stays private.** Recordings and transcripts never leave your computer. Only the step that writes the tutorial uses an AI: Codex on your ChatGPT plan, or Claude or OpenRouter with your own key.
 
-## Remove
+## Update and remove
 
-Run `uninstall.ps1` from the install folder (`%LOCALAPPDATA%\VoiceToText`). Your recordings stay in `app\data` until you delete that folder.
+When a newer version is ready, a blue dot appears on the icon; open the panel and choose the update notice. To remove the app, run `uninstall.ps1` from `%LOCALAPPDATA%\VoiceToText`. Your recordings stay in `app\data` until you delete that folder.
