@@ -67,6 +67,9 @@ user32.ShowWindow.argtypes = [W.HWND, ctypes.c_int]
 user32.SetForegroundWindow.argtypes = [W.HWND]
 user32.GetWindowLongW.argtypes = [W.HWND, ctypes.c_int]
 user32.SetWindowLongW.argtypes = [W.HWND, ctypes.c_int, ctypes.c_long]
+user32.WindowFromPoint.argtypes, user32.WindowFromPoint.restype = [W.POINT], W.HWND
+user32.GetAncestor.argtypes, user32.GetAncestor.restype = [W.HWND, W.UINT], W.HWND
+user32.GetWindow.argtypes, user32.GetWindow.restype = [W.HWND, W.UINT], W.HWND
 
 # The meeting recorder (meeting.py): its files, and the named events it is driven by
 MEETING_DIR = address.folder("meeting sessions", "meeting")
@@ -426,7 +429,15 @@ class Panel:
             self.want_show = True
             return
         try:  # a page that never loaded (the app was down: the browser's error page) is loaded again
-            got = self.win.evaluate_js("[!!document.getElementById('panel'), !!window.panelReady, devicePixelRatio]")
+            # a click while the tray is starting waits for the page: taken as "never loaded", the page was
+            # loaded again under itself and left half drawn, with nothing to press (owner, 2026-12-10)
+            self.win.events.loaded.wait(15)
+            look = "[!!document.getElementById('panel'), !!window.panelReady, devicePixelRatio]"
+            for _ in range(30):  # and for its script to finish starting
+                got = self.win.evaluate_js(look)
+                if got[1] or not got[0]:
+                    break
+                time.sleep(0.1)
             here, ready, self.dpr = got[0], got[1], float(got[2] or 1)
             if not here:
                 self.loaded = address.url()
@@ -508,6 +519,7 @@ class Panel:
         it (WS_EX_TRANSPARENT, switched as the pointer moves). The colour key alone hides the empty
         part but WebView2's window still caught the clicks there."""
         through = None
+        missed, born = 0, time.monotonic()
         while True:
             time.sleep(0.04)
             if not (self.shown and self.hwnd and self.rect):
@@ -531,6 +543,43 @@ class Panel:
                 ex = user32.GetWindowLongW(self.hwnd, -20)
                 user32.SetWindowLongW(self.hwnd, -20, ex | 0x20 if want else ex & ~0x20)
                 through = want
+            # not in the first minute: a fault a restart does not cure must not restart over and over
+            lost = not want and time.monotonic() - born > 60 and self.clicks_fall_through(pt)
+            missed = missed + 1 if lost else 0
+            if missed == 10:  # 0.4 s of it, not one odd frame
+                self.restart()
+
+    def clicks_fall_through(self, pt):
+        """After hours of running, Windows can stop giving this see-through window its clicks: it is
+        drawn, on top and not click-through, yet a click lands on a window *under* it (owner,
+        2026-12-10; redrawing, re-keying and resizing did not cure it, a restart did). Asked only well
+        inside the panel's lower part, which is always drawn: its corners are see-through."""
+        x, y, w, h = self.rect
+        k = self.dpr * self.zoom
+        if not (x + 24 * k <= pt.x < x + w - 24 * k and y + h - 150 * k <= pt.y < y + h - 12 * k):
+            return False
+        hit = user32.GetAncestor(user32.WindowFromPoint(pt), 2)  # GA_ROOT
+        if not hit or hit == self.hwnd:
+            return False
+        below = user32.GetWindow(self.hwnd, 2)  # GW_HWNDNEXT: a window above ours covering it is no fault
+        while below:
+            if below == hit:
+                return True
+            below = user32.GetWindow(below, 2)
+        return False
+
+    def restart(self):
+        """Quits and starts again with the panel open; never over a recording."""
+        if CTX["rec"].state != "idle" or CTX["meeting"].busy():
+            return
+        log("the panel stopped taking clicks: restarting")
+        # started first, asked to show only once its page has loaded: `--show` on the start itself
+        # reloads a page still loading, and the panel's script then fails half way
+        subprocess.Popen([python(), "-c", "import subprocess, sys, time; run = [sys.executable, sys.argv[1]]; "
+                          "time.sleep(6); subprocess.Popen(run); time.sleep(10); subprocess.Popen(run + ['--show'])",
+                          str(ROOT / "tray.pyw")], cwd=ROOT)
+        ev = kernel32.OpenEventW(2, False, QUIT_EVENT)  # EVENT_MODIFY_STATE: the same quit the installer asks for
+        kernel32.SetEvent(W.HANDLE(ev))
 
     def set_solid(self, css_top, dpr):
         """The page's highest drawn point, in CSS px from the window's top."""

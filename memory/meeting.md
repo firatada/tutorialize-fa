@@ -32,6 +32,8 @@ encoder traps: `C:\Users\firat\mindmap\screen-capture.md`; the window traps: `de
 - The tray reads `status.json` through `read_status()`: a read that meets the recorder's 20-a-second replace fails, and the last good read stands for it (a failed read had made the panel take the recorder for one still starting and grey **Pause** out for a moment, 2026-12-03).
 - The footer button is **Open Website** (the owner's word, 2026-12-03).
 - While a newer version waits, an **Update Now** button sits beside the logo in the top bar (`#p-update`, `updateNotice()`): the logo glides left to make room, and an error shows as a line under the bar (`#p-update-why`) (owner, 2026-12-09; the rest of the flow is in `memory.md`, `updater.py`). The tray opens the panel once per release when it finds one, unless a recording is running.
+- Fault seen after hours of running: the panel is drawn and on top but clicks land on the window under it; only a restart cured it, cause unknown. `pass_clicks` detects it (`clicks_fall_through`, 0.4 s with the pointer on the lower part of the panel, never in the first minute) and `restart()`s the tray, never over a recording.
+- `show()` waits for the page to load first: a `--show` or icon click during startup reloaded the page under itself and left it with nothing to press.
 - No file drop in the panel: a file is transcribed from the website (removed 2026-12-03, owner: the website already does it).
 - The two tabs are one height: both sections sit in one grid cell (`.p-stack`), the other one `visibility: hidden` and `inert`, so the panel is as tall as the taller tab and does not shrink or grow when the tab changes.
 
