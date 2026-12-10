@@ -41,6 +41,8 @@ transcript, settings that fold once set. The browser page's recorder was removed
   (memory/meeting.md, trials.md).
 - 2026-12-07: the app takes the next free port when another program holds 8765 (`address.py`, `data/port.txt`), one server to a data folder, Open Website starts a stopped app; saving to a WSL folder refreshes open Explorer windows (trials.md).
 - 2026-12-08: the recorder died at start because the tray runs it with `-I` and `import address` failed; fixed. Check a spawned file by starting it the way the tray does (trials.md).
+- 2026-12-10: the see-through panel stopped taking clicks after hours of running; replaced by a window
+  region, never a colour key with toggled click-through again (trials.md 2026-12-10).
 - 2026-12-09: `lesson_gaps` no longer reads the recording id from the lesson folder's name (every tutorial ended in error); the owner's icon is the tray icon (tile only, state dots) and the shortcut's icon (with rays), `static/logo.png`, `logo-tile.png`, `icon.ico`.
 
 ## Abandoned approaches
@@ -54,12 +56,11 @@ transcript, settings that fold once set. The browser page's recorder was removed
   2026-12-05).
 
 ## Work in flight / exact next step
-Nothing in flight. Release 0.1.5 is out; commits after it are local only, not pushed; they reach customers with
-the next release, which waits for the owner's word. The see-through panel technique is in
-mindmap desktop-apps.md "A web view that changes height". The panel is on top only until the first press outside it (2026-12-06), never for good (2026-12-03: it
-stood over what was being filmed). Hiding it from recordings was tried and dropped
-(drawn black, trials.md). Other open items are in memory.md "Open questions". Unanswered: whether to check and remove the 591 MB
-leftover `data/meeting sessions/Meeting 2026-12-04 22-10.webm` (never delete it unchecked).
+The panel's window is now cut to its shape with a window region (`e35d88a`, 2026-12-10). Not yet seen: a
+list opened above the panel, and a run of several hours. Release 0.1.6 is out and still has the click
+fault; the commits after it are local, and the fix reaches customers with 0.1.7, which waits for the
+owner's word. Proposed and waiting for approval: the rewrite of mindmap `desktop-apps.md` "A web view
+that changes height" (it still recommends the colour key). Other open items: memory.md "Open questions".
 
 ## Open
 - Open: the 591 MB `data/meeting sessions/Meeting 2026-12-04 22-10.webm` leftover (check before deleting).
