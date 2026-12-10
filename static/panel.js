@@ -221,7 +221,7 @@ function closeList(refocus = true) {
   menu.remove();
   trigger.setAttribute('aria-expanded', 'false');
   if (refocus) trigger.focus();
-  reportSolid();
+  reportShape();
 }
 function pick(label, groups, value, onpick) {
   const all = groups.flatMap(([, opts]) => opts);
@@ -289,7 +289,7 @@ function pick(label, groups, value, onpick) {
     trigger.setAttribute('aria-expanded', 'true');
     draw();
     place(menu, trigger);
-    reportSolid();
+    reportShape();
     (find || menu).focus();
     if (!find) menu.tabIndex = -1, menu.focus();
   };
@@ -711,17 +711,21 @@ async function fit() {
   const z = await api().fit(foldHeight ?? $('panel').offsetHeight, devicePixelRatio);
   const scale = typeof z === 'number' && z > 0 && z < 1 ? z : 1;
   document.documentElement.style.setProperty('--fit', scale);
-  reportSolid();
+  reportShape();
 }
 
-/* The window is as tall as the screen and see-through above the panel; the tray lets clicks through
-   everywhere above the highest thing drawn: the panel, or a list opened above it. */
-let solidAt = null;
-function reportSolid() {
-  const tops = [$('panel').getBoundingClientRect().top];
-  if (openList) tops.push(openList.menu.getBoundingClientRect().top);
-  const top = Math.floor(Math.min(...tops));
-  if (top !== solidAt) { solidAt = top; api()?.solid(top, devicePixelRatio); }
+/* The window is as tall as the screen and cut to what is drawn (tray.pyw, Panel.cut): the panel, and a
+   list opened over it. */
+let shapeAt = '';
+function reportShape() {
+  const boxes = [$('panel'), openList?.menu].filter(Boolean).map(e => {
+    const r = e.getBoundingClientRect();
+    return [r.left, r.top, r.right, r.bottom];
+  });
+  const scale = parseFloat(document.documentElement.style.getPropertyValue('--fit')) || 1;
+  const radius = (parseFloat(getComputedStyle($('panel')).borderTopLeftRadius) || 0) * scale;
+  const key = JSON.stringify([boxes, radius, devicePixelRatio]);
+  if (key !== shapeAt) { shapeAt = key; api()?.shape(boxes, radius, devicePixelRatio); }
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -857,9 +861,11 @@ window.addEventListener('unhandledrejection', e => api()?.log(`unhandled: ${e.re
 
 if (window.pywebview) init();
 else window.addEventListener('pywebviewready', init);
-// opened in a browser tab, not in the tray's window: the panel's controls live in the tray
+// opened in a browser tab, not in the tray's window: the panel's controls live in the tray. The tray's
+// window is told apart by WebView2's own object, not by how soon pywebview arrives: on a busy PC it took
+// longer than this wait, the panel was wiped and its script then failed (2026-12-10)
 setTimeout(() => {
-  if (window.pywebview) return;
+  if (window.pywebview || window.chrome?.webview) return;
   $('panel').replaceChildren(el('div', { class: 'p-outside' },
     'This is the recorder panel. It works in its own window beside the clock.',
     button('Open the Recorder', () => fetch('/api/recorder/show', { method: 'POST' }), { cls: 'primary p-main-btn' })));

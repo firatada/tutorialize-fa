@@ -69,7 +69,11 @@ user32.GetWindowLongW.argtypes = [W.HWND, ctypes.c_int]
 user32.SetWindowLongW.argtypes = [W.HWND, ctypes.c_int, ctypes.c_long]
 user32.WindowFromPoint.argtypes, user32.WindowFromPoint.restype = [W.POINT], W.HWND
 user32.GetAncestor.argtypes, user32.GetAncestor.restype = [W.HWND, W.UINT], W.HWND
-user32.GetWindow.argtypes, user32.GetWindow.restype = [W.HWND, W.UINT], W.HWND
+user32.SetWindowRgn.argtypes = [W.HWND, W.HANDLE, W.BOOL]
+gdi32 = ctypes.WinDLL("gdi32", use_last_error=True)
+gdi32.CreateRoundRectRgn.argtypes, gdi32.CreateRoundRectRgn.restype = [ctypes.c_int] * 6, W.HANDLE
+gdi32.CombineRgn.argtypes = [W.HANDLE, W.HANDLE, W.HANDLE, ctypes.c_int]
+gdi32.DeleteObject.argtypes = [W.HANDLE]
 
 # The meeting recorder (meeting.py): its files, and the named events it is driven by
 MEETING_DIR = address.folder("meeting sessions", "meeting")
@@ -88,7 +92,6 @@ MEETING_SAVE_WAIT = 600  # seconds a stopped meeting gets to hand its file to th
 PANEL_TITLE = "Voice to Text Recorder"
 PANEL_CSS_W = 360        # the page's width (panel.css .panel), in CSS px
 PANEL_GAP = 12           # CSS px between the panel and the screen's edge
-PANEL_KEY = (1, 2, 3)    # the see-through colour: never used by the page (Panel.see_through)
 CHECK_EVENT = "Local\\VoiceToText.Tray.CheckUpdates"  # release.py sets it: look for an update now
 NIN_BALLOONUSERCLICK = 0x0405  # what the icon is told when its notification is clicked
 UPDATE_FIRST = 60       # seconds after start before the first look for an update
@@ -363,7 +366,8 @@ class Panel:
         self.zoom = 1.0      # below 1 when the screen is too short for the page: it is scaled, never cut
         self.rect = None     # where it was last put, so an unchanged fit moves nothing
         self.loaded = None   # the address the panel's page was loaded from
-        self.solid = None    # device px from the window's top to the highest thing the page draws
+        self.boxes = None    # what the page draws, in device px of the window: the shape the window is cut to
+        self.radius = 0
         self.front = False   # the panel was the window in front when last looked at (note_front)
         self.on_top = False  # kept above every window, from show() to the first click outside it
         self.want_show = "--show" in sys.argv
@@ -380,37 +384,45 @@ class Panel:
         if not self.hwnd:
             log("panel window not found")
             return
-        self.see_through()
-        threading.Thread(target=self.pass_clicks, daemon=True).start()
+        self.no_frame()
+        threading.Thread(target=self.watch_outside, daemon=True).start()
         if self.want_show:
             self.show()
 
-    def see_through(self):
-        """The window is as tall as the work area and never resized; what the page leaves empty above
-        the panel is see-through and lets clicks through (a colour key: WebView2 draws an empty page in
-        the form's colour, and Windows leaves out every pixel of that colour). Resized to the page on
-        every change, the window's top edge moved and WebView2 drew one frame of the old picture
-        shifted: the panel blinked at every press (owner, 2026-12-05). pywebview's own `transparent`
-        left the empty part grey and catching clicks here."""
-        from System import Func, Type
-        from System.Drawing import Color
-        from webview.platforms.winforms import BrowserView
-        for _ in range(100):  # pywebview registers the form a moment after the window exists
-            form = BrowserView.instances.get(self.win.uid)
-            if form and getattr(form, "browser", None):
-                break
-            time.sleep(0.1)
-        else:
-            log("panel: no form to make see-through")
-            return
+    def no_frame(self):
+        """No frame or shadow from Windows: it would be drawn round the whole window, not the shape it is
+        cut to."""
+        off = ctypes.c_int(1)  # DWMNCRP_DISABLED
+        ctypes.windll.dwmapi.DwmSetWindowAttribute(W.HWND(self.hwnd), 2, ctypes.byref(off), 4)
 
-        def key():
-            form.BackColor = form.TransparencyKey = Color.FromArgb(255, *PANEL_KEY)
-            form.browser.webview.DefaultBackgroundColor = Color.Transparent
-        try:
-            form.Invoke(Func[Type](key))
-        except Exception as e:
-            log(f"panel not made see-through: {e!r}")
+    def shape(self, boxes, radius, dpr):
+        """The page says what it draws (the panel, a list opened over it), in CSS px."""
+        k = float(dpr) or 1.0
+        self.boxes = [[round(v * k) for v in b] for b in boxes]
+        self.radius = round(float(radius) * k)
+        self.cut()
+
+    def cut(self):
+        """The window is as tall as the work area and never resized (resized to its page on every change
+        it blinked at every press, owner, 2026-12-05); it is cut to what the page draws with a window
+        region, so the rest is neither seen nor clicked. Windows does both itself. Before this a colour
+        key hid the rest and a thread switched click-through as the pointer moved: after some hours
+        clicks fell through the panel (owner, 2026-12-10). Never that again."""
+        if not (self.hwnd and self.rect):
+            return
+        x, y, w, h = self.rect
+        k = self.dpr * self.zoom
+        boxes = self.boxes or [[0, round(h - self.css_h * k), w, h]]  # until the page has said
+        radius = self.radius or round(16 * k)
+        whole = None
+        for left, top, right, bottom in boxes:
+            part = gdi32.CreateRoundRectRgn(left, top, right + 1, bottom + 1, 2 * radius, 2 * radius)
+            if whole is None:
+                whole = part
+            else:
+                gdi32.CombineRgn(whole, whole, part, 2)  # RGN_OR
+                gdi32.DeleteObject(part)
+        user32.SetWindowRgn(self.hwnd, whole, True)  # the region is Windows' from here: not deleted by us
 
     def place(self):
         """The whole height of the work area in its corner, the page's width wide; when the work area
@@ -453,13 +465,14 @@ class Panel:
             log(f"panel page: {e!r}")
         x, y, w, h = self.rect = self.place()
         user32.SetWindowPos(self.hwnd, 0, x, y, w, h, 0x0010 | 0x0004)  # NOZORDER: placed while hidden, then shown where it is
+        self.cut()
         self.win.show()
         ex = user32.GetWindowLongW(self.hwnd, -20)
         if ex & 0x40000 or not ex & 0x80:  # WinForms' Show put the taskbar button back: off again
             user32.ShowWindow(self.hwnd, 0)  # the style is read when the window is shown, so hidden first
             user32.SetWindowLongW(self.hwnd, -20, (ex | 0x80) & ~0x40000)  # WS_EX_TOOLWINDOW, not APPWINDOW
             user32.ShowWindow(self.hwnd, 5)  # SW_SHOW: WinForms reads this one and knows it is visible
-        # On top from the moment it opens until the first click outside it (pass_clicks), then an
+        # On top from the moment it opens until the first click outside it (watch_outside), then an
         # ordinary window. Never on top for good: it stood over whatever was being filmed (owner,
         # 2026-12-03). Never only brought forward once either: another window (the Field Agents panel)
         # came over it, and a click on the panel went to that window (owner, 2026-12-06).
@@ -513,77 +526,23 @@ class Panel:
             if name.value not in ("Shell_TrayWnd", "Shell_SecondaryTrayWnd", "NotifyIconOverflowWindow"):
                 self.front = False
 
-    def pass_clicks(self):
-        """Clicks reach the panel only where the page draws something (the panel, a list opened above
-        it): elsewhere in this tall see-through window the window lets them through to what is under
-        it (WS_EX_TRANSPARENT, switched as the pointer moves). The colour key alone hides the empty
-        part but WebView2's window still caught the clicks there."""
-        through = None
-        missed, born = 0, time.monotonic()
+    def watch_outside(self):
+        """A press outside the panel lets it go back among the other windows: the person has turned to
+        something else. Only the "down now" bit: the "pressed since the last look" bit is shared with
+        every other caller and dropped the panel at once after the very click that opened it."""
         while True:
             time.sleep(0.04)
-            if not (self.shown and self.hwnd and self.rect):
+            if not (self.shown and self.hwnd):
                 continue
             self.note_front()
-            pt = W.POINT()
-            user32.GetCursorPos(ctypes.byref(pt))
-            x, y, w, h = self.rect
-            top = y + (self.solid if self.solid is not None else h - self.css_h * self.dpr * self.zoom)
-            want = not (x <= pt.x < x + w and top <= pt.y < y + h)
-            # a press outside the drawn part (either button down now) lets the panel go back among the
-            # other windows: the person has turned to something else. Only the "down now" bit: the
-            # "pressed since the last look" bit is shared with every other caller and dropped the panel
-            # at once after the very click that opened it.
-            if self.on_top and want and any(user32.GetAsyncKeyState(b) & 0x8000 for b in (0x01, 0x02)):
-                try:
-                    self.set_top(False)
-                except Exception as e:
-                    log(f"panel off top: {e!r}")
-            if want != through:
-                ex = user32.GetWindowLongW(self.hwnd, -20)
-                user32.SetWindowLongW(self.hwnd, -20, ex | 0x20 if want else ex & ~0x20)
-                through = want
-            # not in the first minute: a fault a restart does not cure must not restart over and over
-            lost = not want and time.monotonic() - born > 60 and self.clicks_fall_through(pt)
-            missed = missed + 1 if lost else 0
-            if missed == 10:  # 0.4 s of it, not one odd frame
-                self.restart()
-
-    def clicks_fall_through(self, pt):
-        """After hours of running, Windows can stop giving this see-through window its clicks: it is
-        drawn, on top and not click-through, yet a click lands on a window *under* it (owner,
-        2026-12-10; redrawing, re-keying and resizing did not cure it, a restart did). Asked only well
-        inside the panel's lower part, which is always drawn: its corners are see-through."""
-        x, y, w, h = self.rect
-        k = self.dpr * self.zoom
-        if not (x + 24 * k <= pt.x < x + w - 24 * k and y + h - 150 * k <= pt.y < y + h - 12 * k):
-            return False
-        hit = user32.GetAncestor(user32.WindowFromPoint(pt), 2)  # GA_ROOT
-        if not hit or hit == self.hwnd:
-            return False
-        below = user32.GetWindow(self.hwnd, 2)  # GW_HWNDNEXT: a window above ours covering it is no fault
-        while below:
-            if below == hit:
-                return True
-            below = user32.GetWindow(below, 2)
-        return False
-
-    def restart(self):
-        """Quits and starts again with the panel open; never over a recording."""
-        if CTX["rec"].state != "idle" or CTX["meeting"].busy():
-            return
-        log("the panel stopped taking clicks: restarting")
-        # started first, asked to show only once its page has loaded: `--show` on the start itself
-        # reloads a page still loading, and the panel's script then fails half way
-        subprocess.Popen([python(), "-c", "import subprocess, sys, time; run = [sys.executable, sys.argv[1]]; "
-                          "time.sleep(6); subprocess.Popen(run); time.sleep(10); subprocess.Popen(run + ['--show'])",
-                          str(ROOT / "tray.pyw")], cwd=ROOT)
-        ev = kernel32.OpenEventW(2, False, QUIT_EVENT)  # EVENT_MODIFY_STATE: the same quit the installer asks for
-        kernel32.SetEvent(W.HANDLE(ev))
-
-    def set_solid(self, css_top, dpr):
-        """The page's highest drawn point, in CSS px from the window's top."""
-        self.solid = max(0.0, float(css_top)) * (float(dpr) or 1.0)
+            if self.on_top and any(user32.GetAsyncKeyState(b) & 0x8000 for b in (0x01, 0x02)):
+                pt = W.POINT()
+                user32.GetCursorPos(ctypes.byref(pt))
+                if user32.GetAncestor(user32.WindowFromPoint(pt), 2) != self.hwnd:  # GA_ROOT
+                    try:
+                        self.set_top(False)
+                    except Exception as e:
+                        log(f"panel off top: {e!r}")
 
     def fit(self, css_h, dpr):
         """The page measured itself: the window takes its height, its bottom kept where it was."""
@@ -592,6 +551,7 @@ class Panel:
         if self.shown and self.hwnd and rect != self.rect:
             self.rect = rect
             user32.SetWindowPos(self.hwnd, 0, *rect, 0x0010 | 0x0004)  # SWP_NOACTIVATE | SWP_NOZORDER: never made topmost
+            self.cut()
         return self.zoom
 
 
@@ -755,8 +715,8 @@ class Api:
     def fit(self, css_h, dpr):
         return CTX["panel"].fit(css_h, dpr)
 
-    def solid(self, css_top, dpr):
-        CTX["panel"].set_solid(css_top, dpr)
+    def shape(self, boxes, radius, dpr):
+        CTX["panel"].shape(boxes, radius, dpr)
 
     def log(self, text):
         log(f"panel: {str(text)[:500]}")  # the page's own errors: WebView2 has no console here
@@ -1097,7 +1057,7 @@ def main():
         window = webview.create_window(PANEL_TITLE, url=panel.loaded + "/panel", js_api=Api(), width=PANEL_CSS_W,
                                        height=480, min_size=(0, 0), frameless=True, easy_drag=False,
                                        hidden=True, on_top=False, shadow=False, background_color="#FFFFFF")
-        # no window shadow: it would be drawn round the whole see-through window; the page draws its own edge
+        # no window shadow: it would be drawn round the whole tall window; the page draws its own edge
         CTX["window"] = window
         webview.start(panel.ready, window, gui="edgechromium", private_mode=True)
         icon.stop()
