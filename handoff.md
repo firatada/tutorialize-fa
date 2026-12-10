@@ -59,8 +59,8 @@ transcript, settings that fold once set. The browser page's recorder was removed
 The panel's window is now cut to its shape with a window region (`e35d88a`, 2026-12-10). Not yet seen: a
 list opened above the panel, and a run of several hours. Release 0.1.6 is out and still has the click
 fault; the commits after it are local, and the fix reaches customers with 0.1.7, which waits for the
-owner's word. Proposed and waiting for approval: the rewrite of mindmap `desktop-apps.md` "A web view
-that changes height" (it still recommends the colour key). Other open items: memory.md "Open questions".
+owner's word. The technique is in mindmap `desktop-apps.md` "A web view
+that changes height". Other open items: memory.md "Open questions".
 
 ## Open
 - Open: the 591 MB `data/meeting sessions/Meeting 2026-12-04 22-10.webm` leftover (check before deleting).
